@@ -25,7 +25,7 @@ const PROP = {
 };
 const MOUTH = { idle: 'M63 118q9 6 18 0', work: 'M67 119h10', done: 'M60 115q12 16 24 0z' };
 
-export const bot = (id, mood) => `<ellipse cx="72" cy="174" rx="50" ry="4" fill="#000" opacity=".2"/>
+export const bot = (id, mood) => `<ellipse cx="72" cy="174" rx="50" ry="4" fill="${INK}" opacity=".25"/>
 <path stroke="${LIMB[id]}" stroke-width="8" stroke-linecap="round" d="M54 154v18M90 154v18"/>
 <g class="b-body"><path class="b-wave" fill="none" stroke="${LIMB[id]}" stroke-width="8" stroke-linecap="round" d="M28 116q-16 6-14 20"/>${BODY[id]}
 <g class="b-eyes" fill="${INK}"><ellipse cx="58" cy="102" rx="5" ry="6.5"/><ellipse cx="86" cy="102" rx="5" ry="6.5"/></g>

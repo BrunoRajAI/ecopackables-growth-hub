@@ -8,7 +8,7 @@ Independent concept built from public information. Not an official EcoPackables 
 
 - **Run:** `python3 -m http.server`, then open http://localhost:8000. There is no build step.
 - **Test:** `node logic.test.mjs`
-- **Host:** GitHub Pages, from the `gh-pages` branch. After changing `main`, raise the version everywhere (`sed -i 's/?v=3/?v=4/' index.html *.js`) so browsers load the new files, then publish with `git push origin main:gh-pages`.
+- **Host:** GitHub Pages, from the `gh-pages` branch. After changing `main`, raise the version everywhere (`sed -i 's/?v=4/?v=5/' index.html *.js`) so browsers load the new files, then publish with `git push origin main:gh-pages`.
 - **Edit terms:** minimums, lead times, products, sizes and EPR data are in `data.js`. Agent demos are in `agents.js` and their drawings in `bots.js`.
 - **Edit colors:** first lines of `style.css`.
 - **Fonts and icons:** Quattrocento Sans (OFL, in `fonts/`), Lucide icons (ISC).

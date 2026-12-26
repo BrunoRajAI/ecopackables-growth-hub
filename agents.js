@@ -1,6 +1,6 @@
 // Demo agents: one made-up customer followed through all six tools. Every result is computed by the same rules the tools use.
-import { MATERIALS, PRODUCTS, COMPETITORS } from './data.js?v=3';
-import * as L from './logic.js?v=3';
+import { MATERIALS, PRODUCTS, COMPETITORS } from './data.js?v=4';
+import * as L from './logic.js?v=4';
 
 const n = v => Number(v).toLocaleString('en-US');
 const LEAD = { id: 'demo-lead', name: 'Harbor Threads (sample)', contact: 'Maya', website: '', evidence: 'Buyer reviews mention orders arriving in plastic bags.', source: '', confidence: 'sample' };
