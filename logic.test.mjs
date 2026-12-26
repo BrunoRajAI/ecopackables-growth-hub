@@ -51,4 +51,19 @@ assert.deepEqual(L.parseCsv('\uFEFFName,qty\r\n"Acme, ""Inc""",5\n'), [{ name: '
 assert.deepEqual(L.parseJsonArray('See [1]. ```json\n[{"a":1}]\n```'), [{ a: 1 }]);
 assert.throws(() => L.parseJsonArray('none'));
 assert.equal(L.safeUrl('javascript:alert(1)'), '');
+// Outreach sequence, today's list and results
+{ const now = '2026-12-26', l = { name: 'Acme', sent: ['2026-12-23', '2026-12-24'] };
+  assert.deepEqual(L.nextTouch({ name: 'A' }, now), { i: 0, name: 'Cold email', due: now, ready: true });
+  assert.deepEqual(L.nextTouch(l, now), { i: 2, name: 'Follow-up email', due: now, ready: true });
+  assert.equal(L.nextTouch(l, '2026-12-25').ready, false);
+  assert.equal(L.nextTouch({ ...l, replied: true }, now), null);
+  assert.equal(L.nextTouch({ ...l, sent: [1, 2, 3, 4] }, now), null);
+  assert(L.leadMessage({ name: 'Harbor Threads', contact: 'Maya' }, 1).length <= 200);
+  for (const i of [0, 2, 3]) assert.match(L.leadMessage(l, i), /postal address[^]*no thanks/);
+  const c = { name: 'Late Co', delivered: '2026-01-01', qty: '1000', monthly: '1000' };
+  const d = { leads: [l, { ...l, name: 'B', replied: true }, { name: 'X (sample)', sent: ['2026-12-20'] }], customers: [c], log: [{ date: '2026-11-01', engine: 'ChatGPT', text: 'Try EcoPackables' }], brief: {} };
+  assert.deepEqual(L.todayList(d, now).map(t => t.page), ['reorder', 'leads', 'leads', 'visibility']);
+  assert.deepEqual(L.results(d).map(r => r[1]), [2, '1 (50%)', 1, '1 of 1']);
+  const { hookName } = await import('./api.js');
+  assert.deepEqual(['https://hook.eu1.make.com/a', 'https://hooks.zapier.com/x', 'https://me.app.n8n.cloud/w', 'https://hook.make.com.evil.test/', 'http://hooks.zapier.com/x', 'x'].map(hookName).map(x => x || 0), ['Make', 'Zapier', 'n8n', 0, 0, 0]); }
 console.log('all passed');

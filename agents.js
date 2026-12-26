@@ -1,6 +1,6 @@
 // Demo agents: one made-up customer followed through all six tools. Every result is computed by the same rules the tools use.
-import { MATERIALS, PRODUCTS, COMPETITORS } from './data.js?v=4';
-import * as L from './logic.js?v=4';
+import { MATERIALS, PRODUCTS, COMPETITORS } from './data.js?v=5';
+import * as L from './logic.js?v=5';
 
 const n = v => Number(v).toLocaleString('en-US');
 const LEAD = { id: 'demo-lead', name: 'Harbor Threads (sample)', contact: 'Maya', website: '', evidence: 'Buyer reviews mention orders arriving in plastic bags.', source: '', confidence: 'sample' };
@@ -11,9 +11,9 @@ const customer = () => ({ id: 'demo-customer', name: PACK.company, email: 'maya@
 const ANSWER = 'For recycled mailers, buyers often compare EcoEnclose and noissue. EcoPackables is another option for custom printed recycled and compostable mailers.';
 
 export const AGENTS = [
-  { id: 'leads', name: 'Lead agent', job: 'Finds a brand with a reason to switch and writes the first email.',
+  { id: 'leads', name: 'Lead agent', job: 'Finds a brand with a reason to switch, then writes the email, LinkedIn note and follow-ups.',
     value: 'Sales time goes to brands with public evidence that they ship in plastic, not to a cold list.',
-    run: () => ({ steps: [['Search', 'Look for e-commerce brands in the streetwear niche.'], ['Check evidence', LEAD.evidence], ['Keep or drop', `Evidence found, so ${LEAD.name} stays on the list.`]], label: 'Email it wrote', output: L.coldEmail(LEAD) }),
+    run: () => ({ steps: [['Search', 'Look for e-commerce brands in the streetwear niche.'], ['Check evidence', LEAD.evidence], ['Keep or drop', `Evidence found, so ${LEAD.name} stays on the list.`], ['Plan the sequence', L.TOUCHES.map(([t, d]) => d ? `${t} on day ${d}` : `${t} today`).join(', ') + '.']], label: 'Email and LinkedIn note it wrote', output: `${L.coldEmail(LEAD)}\n\nLinkedIn note, next day:\n${L.leadMessage(LEAD, 1)}` }),
     load: c => c.setLeads(x => [LEAD, ...x.filter(l => l.id !== LEAD.id)]) },
   { id: 'recommend', name: 'Packaging agent', job: 'Turns the size of a customer’s item into the right mailer and order size.',
     value: 'A buyer gets one clear answer from your own size list before a salesperson steps in.',

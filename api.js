@@ -19,6 +19,17 @@ async function call(p, key, path, body) {
   return data;
 }
 
+export const HOOKS = [['Make', /^hook\.[a-z0-9.-]+\.make\.com$/], ['Zapier', /^hooks\.zapier\.com$/], ['n8n', /^[a-z0-9-]+\.app\.n8n\.cloud$/]];
+export function hookName(url) {
+  try { const u = new URL(url); return u.protocol === 'https:' && HOOKS.find(([, r]) => r.test(u.hostname))?.[0]; } catch { return undefined; }
+}
+// Form data needs no CORS preflight. The reply is unreadable, so only a network failure can be reported.
+export async function sendHook(url, data) {
+  if (!hookName(url)) throw new Error('Use a webhook address from Make, Zapier or n8n Cloud.');
+  try { await fetch(url, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(data) }); }
+  catch { throw new Error(`Could not reach ${hookName(url)}. Check your connection or ad blocker.`); }
+}
+
 // Listing models checks the key without spending tokens.
 export async function listModels(p, key) {
   const d = await call(p, key, p === 'claude' ? '/models?limit=100' : p === 'gemini' ? '/models?pageSize=200' : '/models');

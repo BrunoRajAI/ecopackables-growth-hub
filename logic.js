@@ -1,4 +1,4 @@
-import { TERMS, PRODUCTS, SIZES, EPR } from './data.js?v=4';
+import { TERMS, PRODUCTS, SIZES, EPR } from './data.js?v=5';
 
 export const DAY = 864e5;
 const num = v => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) && n > 0 ? n : 0; };
@@ -124,6 +124,12 @@ export function parseJsonArray(text) {
 
 export const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
 
+// Every commercial email needs a postal address and a way to opt out.
+const SIGN = `[Your name]
+EcoPackables
+[Business postal address]
+
+Not relevant? Reply "no thanks" and I won’t write again.`;
 export const coldEmail = l => `Hi ${l.contact || 'there'},
 
 ${l.evidence ? `I saw this about ${l.name}’s shipping: ${l.evidence}` : `I was looking at how ${l.name} ships its orders.`}
@@ -133,11 +139,7 @@ EcoPackables makes recycled and compostable packaging for e-commerce brands. Cus
 Would it help to see which mailer fits your best seller? Send me its packed size and I will reply with a recommendation.
 
 Best,
-[Your name]
-EcoPackables
-[Business postal address]
-
-Not relevant? Reply "no thanks" and I won’t write again.`;
+${SIGN}`;
 
 export const reorderEmail = (c, r) => `Hi there,
 
@@ -150,3 +152,36 @@ Shall I set up the same order, or has anything changed in size, quantity or artw
 Best,
 [Your name]
 EcoPackables`;
+
+// Outreach sequence: [name, days after the first message].
+export const TOUCHES = [['Cold email', 0], ['LinkedIn note', 1], ['Follow-up email', 3], ['Last email', 7]];
+export function nextTouch(l, now = today()) {
+  const i = (l.sent || []).length;
+  if (l.replied || i >= TOUCHES.length) return null;
+  const due = i ? isoDay(Date.parse(l.sent[i - 1]) + (TOUCHES[i][1] - TOUCHES[i - 1][1]) * DAY) : now;
+  return { i, name: TOUCHES[i][0], due, ready: due <= now };
+}
+export function leadMessage(l, i) {
+  const hi = `Hi ${l.contact || 'there'},`;
+  if (i === 1) return `${hi} I work with EcoPackables on recycled and compostable mailers and would like to connect with the team at ${l.name}.`;
+  if (i === 2) return `${hi}\n\nA quick follow-up on my note about mailers for ${l.name}. If you tell me the size you ship most and roughly how many a month, I can suggest a mailer and a minimum order.\n\nWould that be useful?\n\n${SIGN}`;
+  if (i === 3) return `${hi}\n\nThis is my last email about this. If packaging is not a priority now, no problem. If someone else at ${l.name} looks after it, could you point me to them?\n\n${SIGN}`;
+  return coldEmail(l);
+}
+const real = xs => xs.filter(x => !/sample/i.test(x.name || x.engine || ''));
+// What the founder should act on today. Late reorders come first because stock-outs cost an existing customer.
+export function todayList({ leads, customers, log, brief }, now = today()) {
+  const list = customers.map(c => [c, reorder(c, now)]).filter(([, r]) => r && r.status !== 'OK').sort((a, b) => a[1].days - b[1].days)
+    .map(([c, r]) => ({ page: 'reorder', text: `Remind ${c.name || 'a customer'} to reorder`, why: `${r.status}. Reorder by ${r.by}.` }));
+  if (Object.values(brief).some(Boolean)) { const q = scoreQuote(brief); if (q.missing.length) list.push({ page: 'quote', text: `Finish the quote for ${brief.company || 'the open request'}`, why: `Missing: ${q.missing.join(', ')}.` }); }
+  for (const l of leads) { const t = nextTouch(l, now); if (t?.ready) list.push({ page: 'leads', text: `${t.name} to ${l.name}`, why: t.i ? `Due ${t.due}.` : 'New brand, not contacted yet.' }); }
+  const last = log.map(r => r.date).sort().pop();
+  if (last && Date.parse(now) - Date.parse(last) >= 30 * DAY) list.push({ page: 'visibility', text: 'Check AI answers again', why: `Last checked ${last}.` });
+  return list;
+}
+// Counted from saved records only. Sample records are left out.
+export function results({ leads, customers, log }) {
+  const sent = real(leads).filter(l => l.sent?.length), replied = sent.filter(l => l.replied).length, answers = real(log);
+  return [['Brands contacted', sent.length], ['Replies', sent.length ? `${replied} (${Math.round(100 * replied / sent.length)}%)` : 0], ['Customers tracked', real(customers).length],
+    ['AI answers naming you', answers.length ? `${answers.filter(r => mentions(r.text, ['EcoPackables']).length).length} of ${answers.length}` : 0]];
+}
