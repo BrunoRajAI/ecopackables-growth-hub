@@ -5,16 +5,24 @@ export const MATERIALS = {
   poly: { name: '100% recycled poly mailer', why: 'Light and water-resistant. Best for soft goods.', disposal: 'Store drop-off film recycling' },
   kraft: { name: '100% recycled kraft paper mailer', why: 'Plastic-free and accepted in curbside paper.', disposal: 'Curbside paper recycling' },
   compost: { name: 'Compostable poly mailer', why: 'For brands whose customers can compost.', disposal: 'Compost. Check local acceptance' },
-  padded: { name: 'Recycled honeycomb padded mailer', why: 'Paper cushioning for items that can break.', disposal: 'Curbside paper recycling' },
+  padded: { name: 'Recycled honeycomb padded mailer', stockMoq: 150, why: 'Paper cushioning for items that can break.', disposal: 'Curbside paper recycling' },
 };
 
-// Everything a customer can ask to be quoted. moq = custom minimum; stock: false means no stock version is listed.
+// Minimums from ecopackables.com/pages/minimum-order-quantities-and-lead-times (updated 19 Nov 2026).
+// moq = custom minimum when it is not 5,000; stockMoq = stock minimum when it is not 100; stock: false = custom only.
 export const PRODUCTS = {
   ...MATERIALS,
-  bag: { name: 'Garment bag or polybag' },
-  pouch: { name: 'Stand-up pouch', moq: 10000, stock: false },
-  box: { name: 'Shipping box', stock: false, note: 'Some box styles start at 1,000 units, so I will check which fit.' },
-  other: { name: 'Tissue, tape or void fill' },
+  bubble: { name: 'Padded bubble mailer', stockMoq: 200 },
+  bag: { name: 'Garment bag or poly bag' },
+  pouch: { name: 'Pouch or sachet', moq: 10000, stock: false },
+  box: { name: 'Mailing or shipping box', moq: 1000, stock: false },
+  retailbox: { name: 'Paperboard retail box', stock: false },
+  eurotote: { name: 'Premium Eurotote bag', moq: 2000, stock: false },
+  diecut: { name: 'Die cut handle bag', moq: 10000, stock: false },
+  tote: { name: 'Custom tote bag', moq: 10000, stock: false },
+  shopping: { name: 'Paper shopping bag', moq: 25000, stock: false },
+  takeout: { name: 'Take out bag', moq: 25000, stock: false },
+  label: { name: 'Shipping label or sticker', moq: 20000, stock: false },
 };
 
 // Listed stock sizes: [width in, length in, units per case].

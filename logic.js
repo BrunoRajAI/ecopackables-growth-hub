@@ -1,4 +1,4 @@
-import { TERMS, PRODUCTS, SIZES, EPR } from './data.js?v=2';
+import { TERMS, PRODUCTS, SIZES, EPR } from './data.js?v=3';
 
 export const DAY = 864e5;
 const num = v => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) && n > 0 ? n : 0; };
@@ -12,16 +12,16 @@ export function parseRequest(text) {
   if (email) out.email = email[0];
   const size = text.match(/(\d+(?:\.\d+)?)\s*(?:"|in(?:ches)?)?\s*[x×]\s*(\d+(?:\.\d+)?)/i);
   if (size) out.size = `${size[1]} × ${size[2]} in`;
-  const qty = text.match(/(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:custom |recycled |compostable |kraft |paper |poly |bubble |honeycomb |padded |printed |branded |garment |clothing |stand-up )*(?:units|pieces|pcs|mailers|bags|polybags|pouches|boxes)\b/i);
+  const qty = text.match(/(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:custom |recycled |compostable |kraft |paper |poly |bubble |honeycomb |padded |printed |branded |garment |clothing |stand-up |flat |coffee |mailing |mailer |shipping |retail |paperboard |shopping |premium |cotton |(?:euro)?tote |take ?out |die ?cut |handle )*(?:units|pieces|pcs|mailers|bags|polybags|pouches|sachets|boxes|totes|eurototes|labels|stickers)\b/i);
   if (qty) out.qty = String(num(qty[1]) * (qty[2] ? 1000 : 1));
-  const m = [['pouch', /pouch/i], ['box', /\bbox(es)?\b/i], ['bag', /polybag|garment bag|clothing bag/i], ['padded', /bubble|padded|honeycomb/i], ['compost', /compost/i], ['kraft', /kraft|paper mailer/i], ['poly', /poly/i]].find(([, r]) => r.test(text));
+  const m = [['eurotote', /euro ?tote/i], ['tote', /\btotes?\b/i], ['takeout', /take.?out/i], ['diecut', /die.?cut/i], ['shopping', /shopping bag/i], ['label', /\b(label|sticker)s?\b/i], ['pouch', /pouch|sachet/i], ['retailbox', /paperboard|retail box/i], ['box', /\bbox(es)?\b/i], ['bag', /poly ?bag|garment bag|clothing bag/i], ['bubble', /bubble/i], ['padded', /padded|honeycomb/i], ['compost', /compost/i], ['kraft', /kraft|paper mailer/i], ['poly', /poly/i]].find(([, r]) => r.test(text));
   if (m) out.material = m[0];
   if (/\b(print(ed|ing)?|logo|branded|artwork|custom)\b/i.test(text)) out.print = 'custom';
   return out;
 }
 
 export function scoreQuote(b, now = today()) {
-  const qty = num(b.qty), p = PRODUCTS[b.material] || {}, custom = b.print !== 'stock' || p.stock === false, moq = custom ? p.moq || TERMS.customMoq : TERMS.stockMoq;
+  const qty = num(b.qty), p = PRODUCTS[b.material] || {}, custom = b.print !== 'stock' || p.stock === false, moq = custom ? p.moq || TERMS.customMoq : p.stockMoq || TERMS.stockMoq;
   const days = b.deadline ? Math.round((utc(b.deadline) - utc(now)) / DAY) : null;
   const missing = [
     [!qty, 'order quantity'], [!b.material, 'packaging type'], [!b.size, 'size (width × length)'],
@@ -35,16 +35,16 @@ export function scoreQuote(b, now = today()) {
     ['Delivery location', b.shipTo ? 10 : 0, 10], ['Contact email', b.email ? 5 : 0, 5],
   ];
   const score = parts.reduce((s, p) => s + p[1], 0);
-  const status = !qty ? 'Needs info' : qty < moq ? (custom && p.stock !== false && qty >= TERMS.stockMoq ? 'Offer stock' : 'Below minimum')
+  const status = !qty ? 'Needs info' : qty < moq ? (custom && p.stock !== false && qty >= (p.stockMoq || TERMS.stockMoq) ? 'Offer stock' : 'Below minimum')
     : days !== null && !timeOk ? 'Timeline risk' : missing.length ? 'Needs info' : 'Qualified';
   return { score, status, parts, missing, moq, qty, days };
 }
 
 export function quoteReply(b, r) {
-  const mat = b.material ? `the ${PRODUCTS[b.material].name.toLowerCase()}` : 'packaging';
+  const mat = PRODUCTS[b.material] ? `the ${PRODUCTS[b.material].name.toLowerCase()}` : 'packaging';
   const L = [`Hi ${b.contact || 'there'},`, '', `Thanks for asking EcoPackables about ${mat}${b.company ? ` for ${b.company}` : ''}.`, ''];
   if (r.status === 'Offer stock') L.push(`Custom printing starts at ${r.moq.toLocaleString('en-US')} units. For ${r.qty.toLocaleString('en-US')} units, our stock range is the better fit. Would you like stock options, or pricing at ${r.moq.toLocaleString('en-US')}?`, '');
-  if (r.status === 'Below minimum') L.push(`Our minimum for this order is ${r.moq.toLocaleString('en-US')} units. ${PRODUCTS[b.material]?.note || 'Could you reach that quantity?'}`, '');
+  if (r.status === 'Below minimum') L.push(`Our minimum for this order is ${r.moq.toLocaleString('en-US')} units. Could you reach that quantity?`, '');
   if (r.status === 'Timeline risk') L.push(r.days < 0 ? 'The date you gave has already passed. When do you need them?' : `Custom orders usually take 8–10 weeks, and your date is ${r.days} days away. Can it move, or should we check a rush option?`, '');
   if (r.missing.length) L.push('To price this accurately, please send:', ...r.missing.map(m => `- ${m[0].toUpperCase() + m.slice(1)}`), '');
   if (r.status === 'Qualified') L.push(`Your order of ${r.qty.toLocaleString('en-US')} units meets our minimum. I will confirm pricing within one business day. You also get a free digital proof before production.`, '');

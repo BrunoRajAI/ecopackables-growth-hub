@@ -26,6 +26,10 @@ assert.equal(L.recommend({ w: 30, l: 40, h: 2, monthly: 100 }).print, 'custom');
 assert.equal(L.scoreQuote({ ...full, material: 'pouch' }, now).status, 'Below minimum');
 assert.equal(L.scoreQuote({ ...full, material: 'pouch', qty: 10000 }, now).status, 'Qualified');
 assert.equal(L.parseRequest('12,000 stand-up pouches').material, 'pouch');
+for (const [t, m, moq] of [['cotton tote bags', 'tote', 10000], ['premium eurotote bags', 'eurotote', 2000], ['paper shopping bags', 'shopping', 25000], ['take out bags', 'takeout', 25000], ['mailing boxes', 'box', 1000], ['paperboard retail boxes', 'retailbox', 5000], ['bubble mailers', 'bubble', 5000], ['stickers', 'label', 20000]]) {
+  const r = L.parseRequest('6,000 ' + t); assert.deepEqual([r.material, r.qty, L.scoreQuote({ ...r, print: 'custom' }, now).moq], [m, '6000', moq], t);
+}
+assert.equal(L.scoreQuote({ ...full, material: 'bubble', print: 'stock', qty: 150 }, now).status, 'Below minimum');
 for (const a of AGENTS) { const d = a.run(); assert.ok(d.steps.length >= 3 && d.output && !/undefined|NaN/.test(JSON.stringify(d)), a.id); }
 assert.equal(L.recommend({}), null);
 

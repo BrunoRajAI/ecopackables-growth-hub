@@ -1,10 +1,10 @@
 import htm from './vendor/htm.module.js';
-import { TERMS, MATERIALS, PRODUCTS, COMPETITORS, VISIBILITY_PROMPTS, EPR, EPR_REVIEWED, EPR_DOMAINS } from './data.js?v=2';
-import * as L from './logic.js?v=2';
-import { PROVIDERS, ask, listModels } from './api.js?v=2';
-import { AGENTS } from './agents.js?v=2';
-import { ICONS } from './icons.js?v=2';
-import { bot } from './bots.js?v=2';
+import { TERMS, MATERIALS, PRODUCTS, COMPETITORS, VISIBILITY_PROMPTS, EPR, EPR_REVIEWED, EPR_DOMAINS } from './data.js?v=3';
+import * as L from './logic.js?v=3';
+import { PROVIDERS, ask, listModels } from './api.js?v=3';
+import { AGENTS } from './agents.js?v=3';
+import { ICONS } from './icons.js?v=3';
+import { bot } from './bots.js?v=3';
 
 const { useState, useEffect, useRef } = React;
 const html = htm.bind(React.createElement);
@@ -28,7 +28,7 @@ const Head = ({ title, children }) => html`<header className="head"><h1 tabIndex
 const Bot = ({ id, mood = 'idle' }) => html`<svg className=${'bot ' + mood} viewBox="0 0 168 180" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: bot(id, mood) }}/>`;
 
 // Mailer drawn to scale, with the product inside it.
-const SKIN = { poly: '#c3e08e', kraft: '#d2a878', compost: '#e4efc9', padded: '#d2a878' };
+const SKIN = { poly: '#65b1c6', kraft: '#cc9f6c', compost: '#dfe3d3', padded: '#cc9f6c' };
 function Mailer({ r, brief }) {
   const [W, H] = r.size.replace(' in', '').split(' × ').map(Number), k = Math.min(210 / W, 250 / H), w = W * k, h = H * k, x = (300 - w) / 2 + 14, y = 34;
   const a = [Number(brief.w), Number(brief.l)].sort((p, q) => p - q), pw = a[0] * k, ph = a[1] * k, flap = h * 0.1;
@@ -36,8 +36,8 @@ function Mailer({ r, brief }) {
     <g stroke="#fff" strokeWidth="1.5"><path d=${`M${x} 20H${x + w}M${x} 14v12M${x + w} 14v12M${x - 14} ${y}v${h}M${x - 20} ${y}h12M${x - 20} ${y + h}h12`}/></g>
     <g fill="#fff" fontSize="15" fontWeight="700" textAnchor="middle"><text x=${x + w / 2} y="12">${W} in</text><text x=${x - 26} y=${y + h / 2} textAnchor="end">${H} in</text></g>
     <rect x=${x} y=${y} width=${w} height=${h} rx="3" fill=${SKIN[r.material]}/><path d=${`M${x} ${y}h${w}v${flap}H${x}z`} fill="#000" opacity=".16"/>
-    <rect x=${x + (w - pw) / 2} y=${y + flap + (h - flap - Math.min(ph, h - flap)) / 2} width=${pw} height=${Math.min(ph, h - flap)} rx="2" fill="#fff" fillOpacity=".55" stroke="#143626" strokeWidth="1.5" strokeDasharray="5 4"/>
-    <text x=${x + w / 2} y=${y + flap + (h - flap) / 2 + 5} textAnchor="middle" fontSize="14" fontWeight="700" fill="#143626">Customer’s item</text></svg>`;
+    <rect x=${x + (w - pw) / 2} y=${y + flap + (h - flap - Math.min(ph, h - flap)) / 2} width=${pw} height=${Math.min(ph, h - flap)} rx="2" fill="#fff" fillOpacity=".55" stroke="#12323b" strokeWidth="1.5" strokeDasharray="5 4"/>
+    <text x=${x + w / 2} y=${y + flap + (h - flap) / 2 + 5} textAnchor="middle" fontSize="14" fontWeight="700" fill="#12323b">Customer’s item</text></svg>`;
 }
 
 function useTask() {
@@ -238,11 +238,11 @@ function Agents({ go, notify, startTour, demo: asked, setDemo, ...ctx }) {
   const open = () => { if (mine && ['recommend', 'quote', 'epr'].includes(a.id) && !confirm('Replace your current request with the sample?')) return; const undo = ctx.snapshot(); a.load(ctx); go(a.id); notify('Sample data loaded into this tool.', undo); };
   const step = demo.steps[shown - 1], paused = !on && shown > 0 && !over;
   return html`<section className="floor"><div className="intro"><div><h1 tabIndex="-1">Six agents, one for each job</h1><p>Watch them take a sample customer from first lead to repeat order.</p></div>
-      <div className="row">${on || paused ? html`<button className="lime" onClick=${() => setOn(!on)}>${on ? 'Pause' : 'Continue'}</button><button className="clear" onClick=${() => { setOn(false); setAuto(false); setShown(total); }}>Skip to result</button>` : html`<button className="lime" onClick=${() => start(0, true)}><${Icon} n="tour"/>Watch all six work</button><button className="clear" onClick=${startTour}>Take the tour</button>`}</div></div>
+      <div className="row">${on || paused ? html`<button onClick=${() => setOn(!on)}>${on ? 'Pause' : 'Continue'}</button><button className="clear" onClick=${() => { setOn(false); setAuto(false); setShown(total); }}>Skip to result</button>` : html`<button onClick=${() => start(0, true)}><${Icon} n="tour"/>Watch all six work</button><button className="clear" onClick=${startTour}>Take the tour</button>`}</div></div>
     <div className="cast" style=${{ '--i': i, '--c': i % 3, '--r': i < 3 ? 0 : 1 }}>
       <div className="say" aria-hidden="true"><p key=${i + '-' + shown}><b>${over ? 'Done' : step ? step[0] : a.name}</b> ${over ? 'My result is below.' : step ? step[1] : a.job}</p><i/></div>
       <ol>${AGENTS.map((x, n) => html`<li key=${x.id}><button aria-pressed=${n === i} onClick=${() => start(n, false)}><${Bot} id=${x.id} mood=${n === i && on && !over ? 'work' : done.includes(x.id) ? 'done' : 'idle'}/><span>${x.name}</span></button></li>`)}</ol>
-      <div className="parcel" aria-hidden="true"><svg key=${i} viewBox="0 0 44 34"><path fill="#fff" d="M2 4h40v28H2z"/><path fill="none" stroke="#143626" strokeWidth="2.5" strokeLinejoin="round" d="M2 4h40v28H2zM2 5l20 15L42 5"/></svg></div></div></section>
+      <div className="parcel" aria-hidden="true"><svg key=${i} viewBox="0 0 44 34"><path fill="#fff" d="M2 4h40v28H2z"/><path fill="none" stroke="#12323b" strokeWidth="2.5" strokeLinejoin="round" d="M2 4h40v28H2zM2 5l20 15L42 5"/></svg></div></div></section>
     <section className="desk"><div><h2>${a.name}</h2><p>${a.job}</p>
       <ol className="steps" aria-live="polite" aria-busy=${on}>${demo.steps.slice(0, shown).map(([t, d]) => html`<li key=${a.id + t}><${Icon} n="check"/><div><b>${t}</b><p>${d}</p></div></li>`)}</ol>
       <h3>How it helps EcoPackables</h3><p>${a.value}</p></div>

@@ -1,24 +1,24 @@
-// The six agents, drawn as packaging from the range. Motion lives in style.css and only runs while .work or .done is set.
-const INK = '#143626', GOLD = '#f2c14e';
+// The six agents, drawn as products from the range. Motion lives in style.css and only runs while .work or .done is set.
+const INK = '#12323b', GOLD = '#f2a93b';
 const BODY = {
-  // kraft mailer
-  leads: `<path fill="#d2a878" d="M26 46h92v114H26z"/><path fill="#b98c59" d="M26 46h92L72 84z"/><path fill="#c1965f" d="M104 58l14-12v114h-14z"/>`,
-  // shipping box
-  recommend: `<path fill="#e2bd8f" d="M18 72h96v88H18z"/><path fill="#f0d3ad" d="M18 72l14-20h96l-14 20z"/><path fill="#b98c59" d="M114 72l14-20v88l-14 20z"/><path fill="#c3e08e" d="M58 72l14-20h16L74 72v14H58z"/>`,
-  // recycled poly mailer
-  quote: `<path fill="#c3e08e" d="M28 42h88v118H28z"/><path fill="#9dbf62" d="M28 42h88v20H28z"/><path fill="#aece75" d="M102 62h14v98h-14z"/>`,
-  // honeycomb padded mailer
-  epr: `<rect fill="#ecd9b6" x="22" y="44" width="98" height="116" rx="16"/><path fill="#d8bf93" d="M104 44a16 16 0 0 1 16 16v84a16 16 0 0 1-16 16z"/><path fill="none" stroke="#c9ac7a" stroke-width="2.5" d="M34 66l7-4 7 4v8l-7 4-7-4zM48 66l7-4 7 4v8l-7 4-7-4zM62 66l7-4 7 4v8l-7 4-7-4zM76 66l7-4 7 4v8l-7 4-7-4zM90 66l7-4 7 4v8l-7 4-7-4z"/>`,
+  // printed poly mailer
+  leads: `<path fill="#1f55c4" d="M24 42q48 5 96 0l-2 118q-46-4-92 0z"/><path fill="#1846a6" d="M104 43l16-1-2 118-14-1z"/><path fill="#5fd0cf" d="M36 56h38v8H36zM36 68h24v8H36z"/><path fill="#f4ece0" d="M36 84h72v54H36z"/><path fill="#f0702e" d="M100 52l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>`,
+  // open mailing box
+  recommend: `<path fill="#c4562a" d="M20 84l10-44h84l10 44z"/><path fill="#e88152" d="M34 80l7-33h62l7 33z"/><path fill="#dd6b3a" d="M18 84h108v76H18z"/><path fill="#c4562a" d="M110 84h16v76h-16z"/><path fill="#b04a22" d="M18 84h108v5H18z"/>`,
   // stand-up pouch
-  reorder: `<path fill="#f4f1e4" d="M32 42h80l8 104q-48 26-96 0z"/><path fill="#dcd7c1" d="M98 42h14l8 104q-8 5-18 8z"/><path fill="none" stroke="#b9b496" stroke-width="3" d="M31 56h82M31 63h83"/><path fill="#c3e08e" d="M27 126h91l1 14H25z"/>`,
-  // paper garment bag on its hanger
-  visibility: `<path fill="none" stroke="#f2c14e" stroke-width="5" stroke-linecap="round" d="M72 44V34q10-3 10-11a10 10 0 0 0-20 0"/><path fill="#a9cdb8" d="M72 40l44 20v100H28V60z"/><path fill="#8bb59d" d="M72 40l44 20v100h-14V54z"/><path fill="none" stroke="#6f9c83" stroke-width="2.5" stroke-dasharray="5 4" d="M72 46v36M36 150h64"/>`,
+  quote: `<path fill="#b3a5ea" d="M32 40h80l6 108q-46 24-92 0z"/><path fill="#9988d8" d="M98 40h14l6 108q-8 5-16 7z"/><path fill="none" stroke="#8575c6" stroke-width="3" d="M31 54h82M31 61h82"/><circle cx="96" cy="77" r="9" fill="#f7e463"/>`,
+  // tote bag
+  epr: `<path fill="none" stroke="#c9bda8" stroke-width="9" d="M46 70V44q0-18 26-18t26 18v26"/><path fill="#f1eae0" d="M18 62h108l-8 98H26z"/><path fill="#ddd3c4" d="M108 62h18l-8 98h-14z"/><path fill="none" stroke="#7b8a50" stroke-width="3.5" stroke-linecap="round" d="M72 154q-2-14 4-24M72 146l-9-6M74 139l9-5M76 131l-8-6"/>`,
+  // kraft paper shopping bag with twisted handles
+  reorder: `<path fill="none" stroke="#a3733f" stroke-width="5" d="M50 54V40q0-16 22-16t22 16v14"/><path fill="#cc9f6c" d="M26 52h92v108H26z"/><path fill="#b58654" d="M102 52h16v108h-16z"/><path fill="#7f8f4a" d="M26 138q19-9 38 0t38-2v24H26z"/><path fill="#f4ece0" d="M26 147q19-6 38 0t38 0v5H26z"/><path fill="#8a5a34" d="M38 64h50v7H38z"/>`,
+  // premium shopping bag with ribbon handles
+  visibility: `<path fill="none" stroke="#6d2438" stroke-width="7" d="M50 66V42q0-16 22-16t22 16v24"/><path fill="#dcb3c1" d="M22 54h100v106H22z"/><path fill="#c397a6" d="M104 54h18v106h-18z"/><path fill="#6d2438" d="M46 54h8v16h-8zM90 54h8v16h-8z"/>`,
 };
-const LIMB = { leads: '#b98c59', recommend: '#b98c59', quote: '#8fb255', epr: '#c9ac7a', reorder: '#b9b496', visibility: '#7fab93' };
+const LIMB = { leads: '#1846a6', recommend: '#b04a22', quote: '#8575c6', epr: '#a89c86', reorder: '#8a5a34', visibility: '#a97888' };
 const PROP = {
   leads: `<g class="p-sweep"><path stroke="${GOLD}" stroke-width="8" stroke-linecap="round" d="M126 122l8-14"/><circle cx="142" cy="90" r="18" fill="#e3f3f0" stroke="${GOLD}" stroke-width="6"/><path d="M132 86q3-7 10-8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>`,
   recommend: `<g class="p-measure"><path fill="${GOLD}" d="M134 58h18v72h-18z"/><path stroke="${INK}" stroke-width="2.5" d="M134 68h9M134 78h6M134 88h9M134 98h6M134 108h9M134 118h6"/></g>`,
-  quote: `<path fill="#fff" stroke="${INK}" stroke-width="2.5" d="M122 78h36v48h-36z"/><path fill="${GOLD}" d="M132 72h16v11h-16z"/><path class="p-write" pathLength="1" fill="none" stroke="#1f6b3d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M129 97l5 5 9-10"/><path class="p-write late" pathLength="1" fill="none" stroke="#1f6b3d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M129 113l5 5 9-10"/>`,
+  quote: `<path fill="#fff" stroke="${INK}" stroke-width="2.5" d="M122 78h36v48h-36z"/><path fill="${GOLD}" d="M132 72h16v11h-16z"/><path class="p-write" pathLength="1" fill="none" stroke="#1f5b69" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M129 97l5 5 9-10"/><path class="p-write late" pathLength="1" fill="none" stroke="#1f5b69" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M129 113l5 5 9-10"/>`,
   epr: `<path stroke="${GOLD}" stroke-width="5" stroke-linecap="round" d="M138 72v56"/><g class="p-tilt" stroke="${GOLD}" stroke-width="4" stroke-linecap="round" fill="${GOLD}"><path d="M120 76h36"/><path stroke-width="2" d="M120 76l-7 18h14zM156 76l-7 18h14z" fill="none"/><path d="M113 95h14M149 95h14"/></g>`,
   reorder: `<circle cx="140" cy="98" r="20" fill="#fff" stroke="${GOLD}" stroke-width="6"/><path class="p-hand" stroke="${INK}" stroke-width="4" stroke-linecap="round" d="M140 98V86"/><path stroke="${INK}" stroke-width="4" stroke-linecap="round" d="M140 98h7"/>`,
   visibility: `<path fill="${GOLD}" d="M118 60h40a5 5 0 0 1 5 5v24a5 5 0 0 1-5 5h-24l-10 11v-11h-6a5 5 0 0 1-5-5V65a5 5 0 0 1 5-5z"/><g fill="${INK}"><circle class="p-dot" cx="126" cy="77" r="4"/><circle class="p-dot d2" cx="138" cy="77" r="4"/><circle class="p-dot d3" cx="150" cy="77" r="4"/></g>`,
