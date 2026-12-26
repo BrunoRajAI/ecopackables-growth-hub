@@ -4,6 +4,7 @@ import * as L from './logic.js';
 import { PROVIDERS, ask, listModels } from './api.js';
 import { AGENTS } from './agents.js';
 import { ICONS } from './icons.js';
+import { bot } from './bots.js';
 
 const { useState, useEffect, useRef } = React;
 const html = htm.bind(React.createElement);
@@ -23,8 +24,8 @@ const Field = ({ label, hint, options, area, ...p }) => html`<label className="f
   ${hint && html`<small>${hint}</small>`}</label>`;
 const TONE = { Qualified: 'good', 'Likely exempt': 'good', OK: 'good', Overdue: 'bad', 'Below minimum': 'bad', 'Likely obligated': 'bad' };
 const Tag = ({ children }) => html`<span className=${'tag ' + (TONE[children] || 'warn')}>${children}</span>`;
-const FLOW = [['recommend', 'Recommend'], ['quote', 'Quote'], ['epr', 'Check law'], ['reorder', 'Reorder']];
-const Head = ({ title, at, brief, customers, children }) => html`<header className="head">${at && html`<ol className="flow" aria-label="Order steps">${FLOW.map(([id, t]) => { const done = { recommend: brief.size && brief.material, quote: L.scoreQuote(brief).status === 'Qualified', epr: brief.eprOk, reorder: customers.length }[id]; return html`<li key=${id}><a href=${'#' + id} aria-current=${id === at ? 'step' : null}>${done ? html`<${Icon} n="check"/>` : null}${t}${done ? html`<span className="sr"> (done)</span>` : null}</a></li>`; })}</ol>`}<h1 tabIndex="-1">${title}</h1><p>${children}</p></header>`;
+const Head = ({ title, children }) => html`<header className="head"><h1 tabIndex="-1">${title}</h1><p>${children}</p></header>`;
+const Bot = ({ id, mood = 'idle' }) => html`<svg className=${'bot ' + mood} viewBox="0 0 168 180" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: bot(id, mood) }}/>`;
 
 // Mailer drawn to scale, with the product inside it.
 const SKIN = { poly: '#c3e08e', kraft: '#d2a878', compost: '#e4efc9', padded: '#d2a878' };
@@ -63,11 +64,11 @@ const NeedApi = ({ go, what }) => html`<div className="need"><p>${what}</p><butt
 const MATS = [['', 'Not given'], ...Object.entries(PRODUCTS).map(([k, m]) => [k, m.name])];
 
 /* 1 */
-function Recommender({ brief, patch, go, customers }) {
+function Recommender({ brief, patch, go }) {
   const f = k => ({ value: brief[k] || '', onChange: e => patch({ [k]: e.target.value }) });
   const r = L.recommend(brief);
   const use = () => { patch({ material: r.material, size: r.size, qty: String(r.qty || brief.qty || ''), print: r.print }); go('quote'); };
-  return html`<${Head} title="Packaging recommender" ...${{ at: 'recommend', brief, customers }}>Enter one packed product. Get the material, mailer size and next step.<//>
+  return html`<${Head} title="Packaging recommender">Enter one packed product. Get the material, mailer size and next step.<//>
   <div className="split"><section>
     <${Field} label="Product" placeholder="Folded hoodie" ...${f('product')}/>
     <div className="three"><${Field} label="Width (in)" type="number" min="0" step="any" ...${f('w')}/><${Field} label="Length (in)" type="number" min="0" step="any" ...${f('l')}/><${Field} label="Thickness (in)" type="number" min="0" step="any" ...${f('h')}/></div>
@@ -84,13 +85,13 @@ function Recommender({ brief, patch, go, customers }) {
 }
 
 /* 2 */
-function Quote({ brief, patch, go, conns, customers, setCustomers, notify }) {
+function Quote({ brief, patch, go, conns, setCustomers, notify }) {
   const [raw, setRaw] = useState(''), [note, setNote] = useState('');
   const f = k => ({ value: brief[k] || '', onChange: e => patch({ [k]: e.target.value }) });
   const r = L.scoreQuote(brief);
   const read = () => { const got = L.parseRequest(raw); patch(got); const n = Object.keys(got).length; setNote(n ? `Found ${n} details. Check them below.` : 'No order details found. Fill in the form below.'); };
   const save = () => { setCustomers(c => [...c, { id: Date.now(), name: brief.company || brief.email || 'New customer', email: brief.email || '', delivered: brief.deadline || L.today(), qty: brief.qty, monthly: brief.monthly || '', lead: '' }]); go('reorder'); };
-  return html`<${Head} title="Quote qualifier" ...${{ at: 'quote', brief, customers }}>Score a request against your minimums, then send a reply that asks for what is missing.<//>
+  return html`<${Head} title="Quote qualifier">Score a request against your minimums, then send a reply that asks for what is missing.<//>
   <div className="split"><section>
     <${Field} label="Paste the customer’s request" area rows="4" value=${raw} onChange=${e => setRaw(e.target.value)} placeholder="Hi, we need 7,500 custom poly mailers, 10x13…"/>
     <div className="row"><button className="ghost" disabled=${!raw.trim()} onClick=${read}>Read details</button><span role="status">${note}</span></div>
@@ -133,7 +134,7 @@ function Leads({ conns, go, leads, setLeads, notify }) {
 }
 
 /* 4 */
-function Epr({ brief, patch, conns, go, customers, states, setStates }) {
+function Epr({ brief, patch, conns, go, states, setStates }) {
   const ok = !!brief.eprOk, setOk = v => patch({ eprOk: v ? L.today() : '' });
   const tons = brief.tons || {}, [reviewer, setReviewer] = useStored('eco.reviewer', ''), [live, setLive] = useState(''), [copied, setCopied] = useState(false), [busy, error, run] = useTask();
   const f = k => ({ value: brief[k] || '', onChange: e => patch({ [k]: e.target.value, eprOk: '' }) });
@@ -142,7 +143,7 @@ function Epr({ brief, patch, conns, go, customers, states, setStates }) {
   const check = () => run(async () => { setOk(false); setLive(await ask(ai, conns[ai], `Using only official US state government pages, check the current packaging EPR status for: ${rows.map(r => `${r.name} (${r.law})`).join(', ')}. For each: current producer deadlines, the small producer exemption threshold, and any change or court ruling in the last 12 months. Give the exact source URL for each fact. Write "not confirmed" where an official page does not say. Plain text, short lines, no markdown.`, { search: true, domains: EPR_DOMAINS })); });
   const report = () => [`Packaging EPR check${brief.company ? ` for ${brief.company}` : ''}`, `Reviewed by ${reviewer} on ${L.today()}. Not legal advice.`, '', ...rows.flatMap(r => [`${r.name} (${r.law}): ${r.verdict}`, ...r.duties.map(d => `- ${d}`), `Note: ${r.exempt}`, `Source: ${r.url}`, '']), ...(live ? ['Live check notes', live] : [])].join('\n');
   const copy = () => run(async () => { await navigator.clipboard.writeText(report()); setCopied(true); setTimeout(() => setCopied(false), 1500); });
-  return html`<${Head} title="EPR law checker" ...${{ at: 'epr', brief, customers }}>Pick the states a brand sells in. See which packaging laws to check, with the official source for each.<//>
+  return html`<${Head} title="EPR law checker">Pick the states a brand sells in. See which packaging laws to check, with the official source for each.<//>
   <section><fieldset><legend>States sold in</legend><div className="chips">${Object.entries(EPR).map(([k, e]) => html`<label key=${k} className="chip"><input type="checkbox" checked=${states.includes(k)} onChange=${() => toggle(k)}/>${e.name}</label>`)}</div><small>These are the seven states with a packaging EPR law in this tool’s data, last updated ${EPR_REVIEWED}.</small></fieldset>
     <div className="two"><${Field} label="Annual revenue, all markets ($)" type="number" min="0" ...${f('revenue')}/>${states.includes('CA') && html`<${Field} label="Annual sales in California ($)" type="number" min="0" ...${f('caSales')}/>`}</div></section>
   ${rows.length ? html`<div className="laws">${rows.map(r => html`<article key=${r.code}><div className="row between"><h2>${r.name}</h2><${Tag}>${r.verdict}<//></div><p className="meta">${r.law}. ${r.status}.</p>
@@ -181,7 +182,7 @@ function Visibility({ conns, go, log, setLog, notify }) {
 /* 6 */
 const SAMPLE = [['Sample: Tidewear', 6000, 2000, 60], ['Sample: Fern & Co', 10000, 1800, 140], ['Sample: Loom Lane', 5000, 900, 75]];
 const COLS = [['name', 'text', 'Customer'], ['email', 'email', 'Email'], ['delivered', 'date', 'Last delivery'], ['qty', 'text', 'Quantity'], ['monthly', 'text', 'Used per month'], ['lead', 'text', 'Lead days']];
-function Reorder({ customers, setCustomers, conns, brief, notify }) {
+function Reorder({ customers, setCustomers, conns, notify }) {
   const [open, setOpen] = useState(null), [note, setNote] = useState(''), [fresh, setFresh] = useState(null), [editing, setEditing] = useState(false), order = useRef([]);
   const set = (id, k, v) => setCustomers(cs => cs.map(c => c.id === id ? { ...c, [k]: v } : c));
   const all = customers.map(c => ({ ...c, r: L.reorder(c) }));
@@ -196,7 +197,7 @@ function Reorder({ customers, setCustomers, conns, brief, notify }) {
   };
   const sample = () => setCustomers(cs => [...cs, ...SAMPLE.map(([name, qty, monthly, ago], i) => ({ id: `s${Date.now()}-${i}`, name, email: '', delivered: L.isoDay(Date.parse(L.today()) - ago * L.DAY), qty, monthly, lead: '' }))]);
   const c = rows.find(x => x.id === open && x.r);
-  return html`<${Head} title="Reorder reminder" ...${{ at: 'reorder', brief, customers }}>See who needs to reorder now so new mailers arrive before the old ones run out.<//>
+  return html`<${Head} title="Reorder reminder">See who needs to reorder now so new mailers arrive before the old ones run out.<//>
   <div className="row"><button onClick=${add}>Add customer</button><label className="btn ghost">Import CSV<input className="sr" type="file" accept=".csv,text/csv" onChange=${load}/></label>${!customers.length && html`<button className="ghost" onClick=${sample}>Load sample data</button>`}<span role="status">${note}</span></div>
   <small>CSV columns: name, email, delivered (YYYY-MM-DD), qty, monthly, lead. Blank lead time uses ${TERMS.leadDays} days. Two weeks of safety stock is included.</small>
   ${rows.length ? html`<div className="scroll"><table className="edit stack"><thead><tr><th scope="col">Customer</th><th scope="col">Email</th><th scope="col">Last delivery</th><th scope="col">Quantity</th><th scope="col">Used per month</th><th scope="col">Lead days</th><th scope="col">Reorder by</th><th scope="col">Status</th><th scope="col"><span className="sr">Actions</span></th></tr></thead><tbody onFocus=${() => setEditing(true)} onBlur=${e => !e.currentTarget.contains(e.relatedTarget) && setEditing(false)}>${rows.map(x => html`<tr key=${x.id}>${COLS.map(([k, t, label]) => html`<td key=${k} data-l=${label}><input type=${t} autoFocus=${k === 'name' && x.id === fresh} aria-label=${`${label} for ${x.name || 'new customer'}`} placeholder=${k === 'lead' ? TERMS.leadDays : ''} value=${x[k]} onChange=${e => set(x.id, k, e.target.value)}/></td>`)}
@@ -218,83 +219,82 @@ function Provider({ p, conn, set }) {
       : html`<form onSubmit=${connect}><${Field} label="API key" type="password" autoComplete="off" required value=${key} onChange=${e => setKey(e.target.value)}/><div className="row"><button disabled=${busy}>${busy ? 'Checking…' : 'Connect'}</button><a href=${P.keys} target="_blank" rel="noreferrer">Get a key</a></div></form>`}<${Err}>${error}<//></article>`;
 }
 
-/* Overview */
-const ABOUT = { recommend: 'Product size in, right mailer out', quote: 'Score a request and draft the reply', epr: 'State packaging laws with official sources', reorder: 'Who must reorder now', leads: 'Brands that still ship in plastic', visibility: 'Who AI assistants recommend' };
-function Overview({ brief, customers, leads, log, go, startTour }) {
-  const q = L.scoreQuote(brief), r = L.recommend(brief), started = Object.values(brief).some(Boolean);
-  const due = customers.map(c => ({ ...c, r: L.reorder(c) })).filter(c => c.r && c.r.status !== 'OK').sort((a, b) => a.r.days - b.r.days);
-  const next = !brief.size ? ['recommend', 'Pick a mailer'] : q.status !== 'Qualified' ? ['quote', 'Finish the quote'] : !brief.eprOk ? ['epr', 'Check the law'] : ['reorder', 'Set the reorder date'];
-  const named = log.filter(x => L.mentions(x.text, ['EcoPackables']).length).length;
-  const state = { recommend: r ? r.size : '', quote: started ? `${q.score} of 100` : '', epr: brief.eprOk ? `Reviewed ${brief.eprOk}` : '', reorder: customers.length ? `${due.length} due` : '', leads: leads.length ? `${leads.length} saved` : '', visibility: log.length ? `Named in ${named} of ${log.length}` : '' };
-  return html`<section className="hero"><div><h1 tabIndex="-1">From first lead to repeat order</h1><p>Enter a request once and carry it from the first quote to the reorder.</p>
-      <div className="row"><a className="btn lime" href="#agents">Watch the demo agents <${Icon} n="arrow"/></a><button className="clear" onClick=${startTour}>Take the tour</button></div></div>
-      <${Parcels}/></section>
-    <div className="split"><section><h2>Current request</h2>${started ? html`<p className="big">${brief.company || brief.product || 'Unnamed request'}</p><p>${[brief.qty && `${fmt(q.qty)} units`, PRODUCTS[brief.material]?.name, brief.size].filter(Boolean).join(', ') || 'No order details yet.'}</p><button onClick=${() => go(next[0])}>${next[1]} <${Icon} n="arrow"/></button>` : html`<p className="empty">No request in progress. Start with a product or paste a customer email.</p><div className="row"><button onClick=${() => go('recommend')}>Start with a product</button><button className="ghost" onClick=${() => go('quote')}>Paste an email</button></div>`}</section>
-    <section><h2>Reorders that need you</h2>${due.length ? html`<ul className="list">${due.slice(0, 4).map(c => html`<li key=${c.id}><span><b>${c.name || 'Unnamed customer'}</b> by ${c.r.by}</span><${Tag}>${c.r.status}<//></li>`)}</ul><a href="#reorder">Open reorder reminder</a>` : html`<p className="empty">${customers.length ? 'Nobody is due in the next three weeks.' : 'No customers yet. Won quotes appear here.'}</p>`}</section></div>
-    <h2 className="gap">All tools</h2><ul className="tools">${Object.entries(ABOUT).map(([id, t]) => html`<li key=${id}><a href=${'#' + id}><${Icon} n=${id}/><span><b>${TITLES[id]}</b><small>${t}</small></span><em>${state[id]}</em></a></li>`)}</ul>`;
-}
-// Three products from the range, drawn as simple shapes: poly mailer, kraft mailer, box.
-const Parcels = () => html`<svg className="parcels" viewBox="0 0 420 250" aria-hidden="true"><path d="M0 232h420" stroke="#0c2419" strokeWidth="3"/>
-  <g><path d="M40 40h130v190H40z" fill="#c3e08e"/><path d="M40 40h130v30H40z" fill="#9dbf62"/><path d="M150 70h20v160h-20z" fill="#aece75"/><path d="M62 180h56v8H62zM62 196h36v8H62z" fill="#143626"/></g>
-  <g><path d="M140 92h118v138H140z" fill="#d2a878"/><path d="M140 92h118l-59 44z" fill="#b98c59"/><path d="M240 106v124h18V92z" fill="#c1965f"/><path d="M160 188h48v7h-48zM160 201h30v7h-30z" fill="#4a3216"/></g>
-  <g><path d="M236 142h122v88H236z" fill="#e2bd8f"/><path d="M236 142l22-26h122l-22 26z" fill="#f0d3ad"/><path d="M358 142l22-26v88l-22 26z" fill="#b98c59"/><path d="M286 142l22-26h22l-22 26v30h-22z" fill="#c3e08e"/></g></svg>`;
-
-/* Demo agents */
-function Agents({ go, notify, ...ctx }) {
-  const [id, setId] = useState(AGENTS[0].id), [shown, setShown] = useState(0), [on, setOn] = useState(false), [auto, setAuto] = useState(false);
-  const i = AGENTS.findIndex(a => a.id === id), a = AGENTS[i], demo = React.useMemo(() => a.run(), [id]), total = demo.steps.length + 1;
-  const start = (n, all) => { setId(AGENTS[n].id); setShown(matchMedia('(prefers-reduced-motion: reduce)').matches ? AGENTS[n].run().steps.length + 1 : 0); setOn(true); setAuto(all); };
+/* Agents: home page. Six characters pass one sample order along; the panel below shows the work. */
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lines = a => a.run().steps.length + 1;
+function Agents({ go, notify, startTour, demo: asked, setDemo, ...ctx }) {
+  const [i, setI] = useState(() => Math.max(0, AGENTS.findIndex(a => a.id === asked))), [shown, setShown] = useState(0), [on, setOn] = useState(false), [auto, setAuto] = useState(false), [done, setDone] = useState([]);
+  const a = AGENTS[i], demo = React.useMemo(() => a.run(), [i]), total = demo.steps.length + 1, over = shown >= total;
+  const start = (n, all) => { setI(n); setShown(calm() ? lines(AGENTS[n]) : 0); setOn(!calm()); setAuto(all && !calm()); if (all && !n) setDone([]); };
+  useEffect(() => { if (asked) { start(i, false); setDemo(''); } }, []);
+  useEffect(() => { if (over) setDone(d => d.includes(a.id) ? d : [...d, a.id]); }, [over, i]);
   useEffect(() => {
     if (!on) return;
-    if (shown < total) { const t = setTimeout(() => setShown(shown + 1), 900); return () => clearTimeout(t); }
-    if (auto && i + 1 < AGENTS.length) { const t = setTimeout(() => start(i + 1, true), 3500); return () => clearTimeout(t); }
+    if (!over) { const t = setTimeout(() => setShown(shown + 1), shown ? 1900 : 900); return () => clearTimeout(t); }
+    if (auto && i + 1 < AGENTS.length) { const t = setTimeout(() => start(i + 1, true), 2600); return () => clearTimeout(t); }
     setOn(false); setAuto(false);
-  }, [on, shown, id, auto]);
-  const pick = n => { setId(AGENTS[n].id); setShown(0); setOn(false); setAuto(false); };
+  }, [on, shown, i, auto]);
   const mine = ctx.brief.company !== 'Harbor Threads (sample)' && Object.values(ctx.brief).some(Boolean);
-  const open = () => { if (mine && ['recommend', 'quote', 'epr'].includes(id) && !confirm('Replace your current request with the sample?')) return; const undo = ctx.snapshot(); a.load(ctx); go(id); notify('Sample data loaded into this tool.', undo); };
-  return html`<${Head} title="Demo agents">Watch six agents take one sample customer from first email to repeat order. No API key needed.<//>
-    <div className="row"><button disabled=${on && auto} onClick=${() => start(0, true)}>Run all six</button>${on && html`<button className="ghost" onClick=${() => { setOn(false); setAuto(false); setShown(total); }}>Skip to result</button>`}<small>Harbor Threads is a made-up brand. The results come from the same rules the real tools use.</small></div>
-    <div className="agents"><ol>${AGENTS.map((x, n) => html`<li key=${x.id}><button aria-pressed=${x.id === id} onClick=${() => pick(n)}><${Icon} n=${x.id}/><span><b>${x.name}</b><small>${x.job}</small></span></button></li>`)}</ol>
-    <section className="result"><div className="stage agent"><${Icon} n=${id}/><div><h2>${a.name}</h2><p>${a.job}</p></div>${!on && html`<button className="lime" onClick=${() => start(i, false)}>${shown ? 'Run again' : 'Run demo'}</button>`}</div>
-      <ol className="steps" aria-live="polite" aria-busy=${on}>${demo.steps.slice(0, shown).map(([t, d]) => html`<li key=${t}><${Icon} n="check"/><div><b>${t}</b><p>${d}</p></div></li>`)}${on && shown < total ? html`<li className="wait"><span className="dot"/><p>Working…</p></li>` : null}</ol>
-      ${shown >= total ? html`<h3>${demo.label}</h3><pre>${demo.output}</pre>` : !on && html`<p className="empty">Run the demo to watch it work.</p>`}
-      <div className="value"><h3>How it helps EcoPackables</h3><p>${a.value}</p></div>
-      ${shown >= total && html`<div className="row"><button onClick=${open}>Try it in the real tool <${Icon} n="arrow"/></button>${i + 1 < AGENTS.length && !auto ? html`<button className="ghost" onClick=${() => start(i + 1, false)}>Next: ${AGENTS[i + 1].name}</button>` : null}</div>`}
-    </section></div>`;
+  const open = () => { if (mine && ['recommend', 'quote', 'epr'].includes(a.id) && !confirm('Replace your current request with the sample?')) return; const undo = ctx.snapshot(); a.load(ctx); go(a.id); notify('Sample data loaded into this tool.', undo); };
+  const step = demo.steps[shown - 1], paused = !on && shown > 0 && !over;
+  return html`<section className="floor"><div className="intro"><div><h1 tabIndex="-1">Six agents, one for each job</h1><p>Watch them take a sample customer from first lead to repeat order.</p></div>
+      <div className="row">${on || paused ? html`<button className="lime" onClick=${() => setOn(!on)}>${on ? 'Pause' : 'Continue'}</button><button className="clear" onClick=${() => { setOn(false); setAuto(false); setShown(total); }}>Skip to result</button>` : html`<button className="lime" onClick=${() => start(0, true)}><${Icon} n="tour"/>Watch all six work</button><button className="clear" onClick=${startTour}>Take the tour</button>`}</div></div>
+    <div className="cast" style=${{ '--i': i, '--c': i % 3, '--r': i < 3 ? 0 : 1 }}>
+      <div className="say" aria-hidden="true"><p key=${i + '-' + shown}><b>${over ? 'Done' : step ? step[0] : a.name}</b> ${over ? 'My result is below.' : step ? step[1] : a.job}</p><i/></div>
+      <ol>${AGENTS.map((x, n) => html`<li key=${x.id}><button aria-pressed=${n === i} onClick=${() => start(n, false)}><${Bot} id=${x.id} mood=${n === i && on && !over ? 'work' : done.includes(x.id) ? 'done' : 'idle'}/><span>${x.name}</span></button></li>`)}</ol>
+      <div className="parcel" aria-hidden="true"><svg key=${i} viewBox="0 0 44 34"><path fill="#fff" d="M2 4h40v28H2z"/><path fill="none" stroke="#143626" strokeWidth="2.5" strokeLinejoin="round" d="M2 4h40v28H2zM2 5l20 15L42 5"/></svg></div></div></section>
+    <section className="desk"><div><h2>${a.name}</h2><p>${a.job}</p>
+      <ol className="steps" aria-live="polite" aria-busy=${on}>${demo.steps.slice(0, shown).map(([t, d]) => html`<li key=${a.id + t}><${Icon} n="check"/><div><b>${t}</b><p>${d}</p></div></li>`)}</ol>
+      <h3>How it helps EcoPackables</h3><p>${a.value}</p></div>
+      <div className="result">${over ? html`<h3>${demo.label}</h3><pre>${demo.output}</pre><div className="row"><button onClick=${open}>Try it in the real tool <${Icon} n="arrow"/></button>${i + 1 < AGENTS.length && !auto ? html`<button className="ghost" onClick=${() => start(i + 1, false)}>Next: ${AGENTS[i + 1].name}</button>` : null}</div>`
+        : html`<p className="empty">${on ? 'Working on it…' : paused ? 'Paused.' : 'The result appears here. Pick an agent above to see it work.'}</p>${!on && !paused ? html`<button className="ghost" onClick=${() => start(i, false)}>Watch the ${a.name}</button>` : null}`}</div></section>
+    <small className="fine">Harbor Threads is a made-up brand. The lead evidence and the AI answer are written samples. Everything else is worked out by the real tools' rules.</small>`;
+}
+
+// What each agent says on its own tool page, from the data on screen.
+const SAYS = {
+  leads: c => c.leads.length ? `${c.leads.length} ${c.leads.length > 1 ? 'brands' : 'brand'} saved. Pick one and I’ll draft the email.` : 'Give me a niche and I’ll look for brands that ship in plastic.',
+  recommend: c => { const r = L.recommend(c.brief); return r ? `${r.size} fits. I’d use the ${MATERIALS[r.material].name.toLowerCase()}.` : 'Tell me the packed width and length and I’ll pick the mailer.'; },
+  quote: c => { if (!Object.values(c.brief).some(Boolean)) return 'Paste a customer email and I’ll pull out the details.'; const q = L.scoreQuote(c.brief); return `${q.score} out of 100. ${q.missing.length ? `I still need ${q.missing.join(', ')}.` : q.status + '.'}`; },
+  epr: c => { const n = L.checkEpr(c.states, c.brief.revenue, c.brief.caSales, c.brief.tons || {}).filter(r => r.verdict === 'Likely obligated').length; return c.states.length ? `${n} of ${c.states.length} states look obligated so far. A person must confirm each source.` : 'Pick the states and I’ll list the laws to check.'; },
+  reorder: c => { const n = c.customers.filter(x => { const r = L.reorder(x); return r && r.status !== 'OK'; }).length; return !c.customers.length ? 'Add a customer and I’ll work out when they run out.' : n ? `${n} of ${c.customers.length} should hear from you now.` : 'Nobody needs to reorder yet.'; },
+  visibility: c => c.log.length ? `EcoPackables is named in ${c.log.filter(x => L.mentions(x.text, ['EcoPackables']).length).length} of ${c.log.length} saved answers.` : 'Ask an AI assistant or paste an answer, and I’ll list who it names.',
+};
+function Helper({ id, watch, ...c }) {
+  const text = SAYS[id](c);
+  return html`<div className="helper"><${Bot} key=${text} id=${id} mood="work once"/><div className="bubble"><b>${AGENTS.find(a => a.id === id).name}</b><p role="status">${text}</p></div><button className="ghost" onClick=${watch}>Watch my demo</button></div>`;
 }
 
 /* Tour */
 const STEPS = [
-  ['agents', 'See the agents work first', 'Press Run all six to watch one sample customer go from lead to repeat order.'],
-  ['recommend', 'Start with the product', 'Enter the packed size and monthly volume. You get a material, a size and an order plan.'],
+  ['agents', 'Meet the six agents', 'Press Watch all six work, or click any agent to see its job.'],
+  ['leads', 'Find new brands', 'Search for brands that ship in plastic and draft a personal email to each one.'],
+  ['recommend', 'Pick the packaging', 'Enter the packed size and monthly volume. You get a material, a size and an order plan.'],
   ['quote', 'Qualify the request', 'The recommendation carries over. Paste a customer email to score it and draft a reply.'],
   ['epr', 'Check the law', 'Pick the states the customer sells in. A person reviews the sources before the report can be copied.'],
   ['reorder', 'Bring customers back', 'Won quotes land here. The list shows who must reorder now, allowing for lead time.'],
-  ['leads', 'Find new brands', 'Search for brands that ship in plastic and draft a personal email to each one.'],
   ['visibility', 'Track AI answers', 'See how often AI assistants name EcoPackables next to competitors.'],
   ['connect', 'Connect an API when ready', 'Add a Claude, OpenAI or Gemini key here to turn on web search and AI checks.'],
 ];
 function Tour({ go, end }) {
   const [i, setI] = useState(0), card = useRef(), [id, title, text] = STEPS[i];
   useEffect(() => { go(id); document.querySelector(`[data-nav=${id}]`)?.scrollIntoView({ block: 'nearest', inline: 'center' }); card.current.focus(); }, [i]);
-  return html`<div className="tour" role="dialog" aria-label="Tour guide" tabIndex="-1" ref=${card} onKeyDown=${e => e.key === 'Escape' && end()}><p className="meta">Step ${i + 1} of ${STEPS.length}</p><h2>${title}</h2><p>${text}</p>
+  return html`<div className="tour" role="dialog" aria-label="Tour guide" tabIndex="-1" ref=${card} onKeyDown=${e => e.key === 'Escape' && end()}>${SAYS[id] && html`<${Bot} key=${id} id=${id} mood="work once"/>`}<p className="meta">Step ${i + 1} of ${STEPS.length}</p><h2>${title}</h2><p>${text}</p>
     <div className="row between"><button className="link" onClick=${end}>End tour</button><div className="row">${i > 0 && html`<button className="ghost" onClick=${() => setI(i - 1)}>Back</button>`}<button onClick=${() => i + 1 < STEPS.length ? setI(i + 1) : end()}>${i + 1 < STEPS.length ? 'Next' : 'Finish'}</button></div></div></div>`;
 }
 
 const NAV = [
-  ['', [['overview', 'Overview', Overview], ['agents', 'Demo agents', Agents]]],
-  ['Win the order', [['recommend', 'Packaging recommender', Recommender], ['quote', 'Quote qualifier', Quote], ['epr', 'EPR law checker', Epr], ['reorder', 'Reorder reminder', Reorder]]],
-  ['Find demand', [['leads', 'Lead finder', Leads], ['visibility', 'AI visibility tracker', Visibility]]],
+  ['', [['agents', 'Your agents', Agents]]],
+  ['Tools', [['leads', 'Lead finder', Leads], ['recommend', 'Packaging recommender', Recommender], ['quote', 'Quote qualifier', Quote], ['epr', 'EPR law checker', Epr], ['reorder', 'Reorder reminder', Reorder], ['visibility', 'AI visibility tracker', Visibility]]],
   ['Settings', [['connect', 'Connect APIs', Connect]]],
 ];
 const ITEMS = NAV.flatMap(([, xs]) => xs), PAGES = Object.fromEntries(ITEMS.map(x => [x[0], x[2]])), TITLES = Object.fromEntries(ITEMS.map(x => [x[0], x[1]]));
-const fromHash = () => { const p = location.hash.slice(1); return PAGES[p] ? p : 'overview'; };
+const fromHash = () => { const p = location.hash.slice(1); return PAGES[p] ? p : 'agents'; };
 
 function App() {
   const [page, setPage] = useState(fromHash), [menu, setMenu] = useState(false), [toast, setToast] = useState(null);
   const [brief, setBrief] = useStored('eco.brief', {}), [customers, setCustomers] = useStored('eco.customers', []), [leads, setLeads] = useStored('eco.leads', []), [log, setLog] = useStored('eco.vislog', []), [states, setStates] = useStored('eco.epr', ['CA', 'OR']);
-  const [conns, setConns] = useStored('eco.conns', {}, sessionStorage), [toured, setToured] = useStored('eco.toured', false), [tour, setTour] = useState(!toured), touring = useRef(tour);
+  const [conns, setConns] = useStored('eco.conns', {}, sessionStorage), [tour, setTour] = useState(false), [demo, setDemo] = useState(''), touring = useRef(tour);
   touring.current = tour;
   const go = p => { location.hash = p; };
   const notify = (text, undo) => setToast({ text, undo, id: Date.now() });
@@ -307,12 +307,12 @@ function App() {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 10000); return () => clearTimeout(t); }, [toast]);
   const Page = PAGES[page], n = Object.keys(conns).length;
   return html`<div className="app"><a className="skip" href="#main" onClick=${e => { e.preventDefault(); document.querySelector('h1').focus(); }}>Skip to content</a>
-    <aside><div className="brand"><a href="#overview"><b>EcoPackables</b><span>Growth Hub</span></a><button className="menubtn" aria-expanded=${menu} aria-controls="nav" onClick=${() => setMenu(!menu)}><${Icon} n=${menu ? 'close' : 'menu'}/>Menu</button></div>
-    <div id="nav" className=${menu ? 'open' : ''}><nav aria-label="Tools">${NAV.map(([g, xs]) => html`<div key=${g}>${g && html`<p>${g}</p>`}${xs.map(([id, t]) => html`<a key=${id} href=${'#' + id} data-nav=${id} className=${tour && page === id ? 'spot' : ''} aria-current=${page === id ? 'page' : null} onClick=${() => setMenu(false)}><${Icon} n=${id === 'agents' ? 'tour' : id}/>${t}${id === 'connect' && n ? ` (${n})` : ''}</a>`)}</div>`)}</nav>
+    <aside><div className="brand"><a href="#agents"><b>EcoPackables</b><span>Growth Hub</span></a><button className="menubtn" aria-expanded=${menu} aria-controls="nav" onClick=${() => setMenu(!menu)}><${Icon} n=${menu ? 'close' : 'menu'}/>Menu</button></div>
+    <div id="nav" className=${menu ? 'open' : ''}><nav aria-label="Tools">${NAV.map(([g, xs]) => html`<div key=${g}>${g && html`<p>${g}</p>`}${xs.map(([id, t]) => html`<a key=${id} href=${'#' + id} data-nav=${id} className=${tour && page === id ? 'spot' : ''} aria-current=${page === id ? 'page' : null} onClick=${() => setMenu(false)}><${Icon} n=${id === 'agents' ? 'overview' : id}/>${t}${id === 'connect' && n ? ` (${n})` : ''}</a>`)}</div>`)}</nav>
     <button className="ghost" onClick=${() => { setMenu(false); setTour(true); }}>Take the tour</button></div></aside>
-    <main id="main"><${Page} key=${page} ...${{ brief, patch: p => setBrief(b => ({ ...b, ...p })), go, conns, setConns, customers, setCustomers, leads, setLeads, log, setLog, states, setStates, notify, snapshot, startTour: () => setTour(true) }}/>
+    <main id="main">${SAYS[page] && html`<${Helper} key=${'helper-' + page} id=${page} ...${{ brief, customers, leads, log, states }} watch=${() => { setDemo(page); go('agents'); }}/>`}<${Page} key=${page} ...${{ demo, setDemo, brief, patch: p => setBrief(b => ({ ...b, ...p })), go, conns, setConns, customers, setCustomers, leads, setLeads, log, setLog, states, setStates, notify, snapshot, startTour: () => setTour(true) }}/>
       <footer>Independent concept built from public EcoPackables information. Not an official EcoPackables site. Your data is saved only in this browser.</footer></main>
     <div className="toast" role="status">${toast && html`<div key=${toast.id}><span>${toast.text}</span>${toast.undo && html`<button onClick=${() => { toast.undo(); setToast(null); }}>Undo</button>`}<button aria-label="Dismiss" onClick=${() => setToast(null)}><${Icon} n="close"/></button></div>`}</div>
-    ${tour && html`<${Tour} go=${go} end=${() => { setTour(false); setToured(true); }}/>`}</div>`;
+    ${tour && html`<${Tour} go=${go} end=${() => { setTour(false); }}/>`}</div>`;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
