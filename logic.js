@@ -1,4 +1,4 @@
-import { TERMS, PRODUCTS, SIZES, EPR } from './data.js';
+import { TERMS, PRODUCTS, SIZES, EPR } from './data.js?v=2';
 
 export const DAY = 864e5;
 const num = v => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) && n > 0 ? n : 0; };

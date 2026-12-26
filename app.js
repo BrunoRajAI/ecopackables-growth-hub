@@ -1,10 +1,10 @@
 import htm from './vendor/htm.module.js';
-import { TERMS, MATERIALS, PRODUCTS, COMPETITORS, VISIBILITY_PROMPTS, EPR, EPR_REVIEWED, EPR_DOMAINS } from './data.js';
-import * as L from './logic.js';
-import { PROVIDERS, ask, listModels } from './api.js';
-import { AGENTS } from './agents.js';
-import { ICONS } from './icons.js';
-import { bot } from './bots.js';
+import { TERMS, MATERIALS, PRODUCTS, COMPETITORS, VISIBILITY_PROMPTS, EPR, EPR_REVIEWED, EPR_DOMAINS } from './data.js?v=2';
+import * as L from './logic.js?v=2';
+import { PROVIDERS, ask, listModels } from './api.js?v=2';
+import { AGENTS } from './agents.js?v=2';
+import { ICONS } from './icons.js?v=2';
+import { bot } from './bots.js?v=2';
 
 const { useState, useEffect, useRef } = React;
 const html = htm.bind(React.createElement);
