@@ -32,12 +32,12 @@ const SKIN = { poly: '#c3e08e', kraft: '#d2a878', compost: '#e4efc9', padded: '#
 function Mailer({ r, brief }) {
   const [W, H] = r.size.replace(' in', '').split(' × ').map(Number), k = Math.min(210 / W, 250 / H), w = W * k, h = H * k, x = (300 - w) / 2 + 14, y = 34;
   const a = [Number(brief.w), Number(brief.l)].sort((p, q) => p - q), pw = a[0] * k, ph = a[1] * k, flap = h * 0.1;
-  return html`<svg className="mailer" viewBox=${`0 0 330 ${h + 52}`} role="img" aria-label=${`${W} by ${H} inch mailer with your ${a[0]} by ${a[1]} inch product inside, to scale`}>
+  return html`<svg className="mailer" viewBox=${`0 0 330 ${h + 52}`} role="img" aria-label=${`${W} by ${H} inch mailer with the customer’s ${a[0]} by ${a[1]} inch item inside, to scale`}>
     <g stroke="#fff" strokeWidth="1.5"><path d=${`M${x} 20H${x + w}M${x} 14v12M${x + w} 14v12M${x - 14} ${y}v${h}M${x - 20} ${y}h12M${x - 20} ${y + h}h12`}/></g>
     <g fill="#fff" fontSize="15" fontWeight="700" textAnchor="middle"><text x=${x + w / 2} y="12">${W} in</text><text x=${x - 26} y=${y + h / 2} textAnchor="end">${H} in</text></g>
     <rect x=${x} y=${y} width=${w} height=${h} rx="3" fill=${SKIN[r.material]}/><path d=${`M${x} ${y}h${w}v${flap}H${x}z`} fill="#000" opacity=".16"/>
     <rect x=${x + (w - pw) / 2} y=${y + flap + (h - flap - Math.min(ph, h - flap)) / 2} width=${pw} height=${Math.min(ph, h - flap)} rx="2" fill="#fff" fillOpacity=".55" stroke="#143626" strokeWidth="1.5" strokeDasharray="5 4"/>
-    <text x=${x + w / 2} y=${y + flap + (h - flap) / 2 + 5} textAnchor="middle" fontSize="14" fontWeight="700" fill="#143626">Your product</text></svg>`;
+    <text x=${x + w / 2} y=${y + flap + (h - flap) / 2 + 5} textAnchor="middle" fontSize="14" fontWeight="700" fill="#143626">Customer’s item</text></svg>`;
 }
 
 function useTask() {
@@ -68,17 +68,17 @@ function Recommender({ brief, patch, go }) {
   const f = k => ({ value: brief[k] || '', onChange: e => patch({ [k]: e.target.value }) });
   const r = L.recommend(brief);
   const use = () => { patch({ material: r.material, size: r.size, qty: String(r.qty || brief.qty || ''), print: r.print }); go('quote'); };
-  return html`<${Head} title="Packaging recommender">Enter one packed product. Get the material, mailer size and next step.<//>
+  return html`<${Head} title="Packaging recommender">Enter the size of the item your customer ships. Get the right EcoPackables mailer for it.<//>
   <div className="split"><section>
-    <${Field} label="Product" placeholder="Folded hoodie" ...${f('product')}/>
-    <div className="three"><${Field} label="Width (in)" type="number" min="0" step="any" ...${f('w')}/><${Field} label="Length (in)" type="number" min="0" step="any" ...${f('l')}/><${Field} label="Thickness (in)" type="number" min="0" step="any" ...${f('h')}/></div>
-    <${Field} label="Orders shipped per month" type="number" min="0" ...${f('monthly')}/>
+    <${Field} label="What will your customer pack inside?" placeholder="Clothing, books, cosmetics…" ...${f('product')}/>
+    <div className="three"><${Field} label="Item width (in)" type="number" min="0" step="any" ...${f('w')}/><${Field} label="Item length (in)" type="number" min="0" step="any" ...${f('l')}/><${Field} label="Item depth (in)" type="number" min="0" step="any" ...${f('h')}/></div>
+    <${Field} label="Orders your customer ships per month" type="number" min="0" ...${f('monthly')}/>
     <${Field} label="Can it break in transit?" options=${[['', 'No'], ['yes', 'Yes, needs cushioning']]} ...${f('fragile')}/>
     <${Field} label="Disposal goal" options=${[['', 'Highest recycled content'], ['paper', 'Curbside paper recycling'], ['compost', 'Compostable']]} ...${f('goal')}/>
   </section><section className="result" aria-live="polite">
     ${r ? html`<div className="stage"><${Mailer} r=${r} brief=${brief}/></div>
       <h2>${MATERIALS[r.material].name}</h2><p>${MATERIALS[r.material].why}</p>
-      <dl><dt>Size</dt><dd>${r.size} ${r.isStock ? '(stock size)' : '(custom size)'}</dd><dt>Product needs</dt><dd>${r.need.map(n => Math.round(n * 10) / 10).join(' × ')} in minimum</dd><dt>Disposal</dt><dd>${MATERIALS[r.material].disposal}</dd><dt>Next step</dt><dd>${r.route}</dd></dl>
+      <dl><dt>Size</dt><dd>${r.size} ${r.isStock ? '(stock size)' : '(custom size)'}</dd><dt>Item needs</dt><dd>${r.need.map(n => Math.round(n * 10) / 10).join(' × ')} in minimum</dd><dt>Disposal</dt><dd>${MATERIALS[r.material].disposal}</dd><dt>Next step</dt><dd>${r.route}</dd></dl>
       <div className="row"><button onClick=${use}>Use in a quote <${Icon} n="arrow"/></button><a className="btn ghost" href="https://www.ecopackables.com/products/sample-kit" target="_blank" rel="noreferrer">Order a sample kit</a></div>
       <small>Test with a real sample before a bulk order.</small>` : html`<div className="stage blank"><${Icon} n="recommend"/><p>Add width and length to see the mailer drawn to scale.</p></div>`}
   </section></div>`;
@@ -254,7 +254,7 @@ function Agents({ go, notify, startTour, demo: asked, setDemo, ...ctx }) {
 // What each agent says on its own tool page, from the data on screen.
 const SAYS = {
   leads: c => c.leads.length ? `${c.leads.length} ${c.leads.length > 1 ? 'brands' : 'brand'} saved. Pick one and I’ll draft the email.` : 'Give me a niche and I’ll look for brands that ship in plastic.',
-  recommend: c => { const r = L.recommend(c.brief); return r ? `${r.size} fits. I’d use the ${MATERIALS[r.material].name.toLowerCase()}.` : 'Tell me the packed width and length and I’ll pick the mailer.'; },
+  recommend: c => { const r = L.recommend(c.brief); return r ? `${r.size} fits. I’d use the ${MATERIALS[r.material].name.toLowerCase()}.` : 'Tell me the size of the item going inside and I’ll pick the mailer.'; },
   quote: c => { if (!Object.values(c.brief).some(Boolean)) return 'Paste a customer email and I’ll pull out the details.'; const q = L.scoreQuote(c.brief); return `${q.score} out of 100. ${q.missing.length ? `I still need ${q.missing.join(', ')}.` : q.status + '.'}`; },
   epr: c => { const n = L.checkEpr(c.states, c.brief.revenue, c.brief.caSales, c.brief.tons || {}).filter(r => r.verdict === 'Likely obligated').length; return c.states.length ? `${n} of ${c.states.length} states look obligated so far. A person must confirm each source.` : 'Pick the states and I’ll list the laws to check.'; },
   reorder: c => { const n = c.customers.filter(x => { const r = L.reorder(x); return r && r.status !== 'OK'; }).length; return !c.customers.length ? 'Add a customer and I’ll work out when they run out.' : n ? `${n} of ${c.customers.length} should hear from you now.` : 'Nobody needs to reorder yet.'; },
@@ -269,7 +269,7 @@ function Helper({ id, watch, ...c }) {
 const STEPS = [
   ['agents', 'Meet the six agents', 'Press Watch all six work, or click any agent to see its job.'],
   ['leads', 'Find new brands', 'Search for brands that ship in plastic and draft a personal email to each one.'],
-  ['recommend', 'Pick the packaging', 'Enter the packed size and monthly volume. You get a material, a size and an order plan.'],
+  ['recommend', 'Pick the packaging', 'Enter the size of the item your customer ships. You get the right mailer and an order plan.'],
   ['quote', 'Qualify the request', 'The recommendation carries over. Paste a customer email to score it and draft a reply.'],
   ['epr', 'Check the law', 'Pick the states the customer sells in. A person reviews the sources before the report can be copied.'],
   ['reorder', 'Bring customers back', 'Won quotes land here. The list shows who must reorder now, allowing for lead time.'],

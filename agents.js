@@ -3,8 +3,8 @@ import { MATERIALS, PRODUCTS, COMPETITORS } from './data.js';
 import * as L from './logic.js';
 
 const n = v => Number(v).toLocaleString('en-US');
-const LEAD = { id: 'demo-lead', name: 'Harbor Threads (sample)', contact: 'Maya', website: '', evidence: 'Buyer reviews mention hoodies arriving in plastic bags.', source: '', confidence: 'sample' };
-const PACK = { company: 'Harbor Threads (sample)', contact: 'Maya', product: 'Folded hoodie', w: '12', l: '14', h: '2', monthly: '3000', fragile: '', goal: '' };
+const LEAD = { id: 'demo-lead', name: 'Harbor Threads (sample)', contact: 'Maya', website: '', evidence: 'Buyer reviews mention orders arriving in plastic bags.', source: '', confidence: 'sample' };
+const PACK = { company: 'Harbor Threads (sample)', contact: 'Maya', product: 'Folded clothing', w: '12', l: '14', h: '2', monthly: '3000', fragile: '', goal: '' };
 const EMAIL = 'Hi, Maya from Harbor Threads here. We need 12,000 custom poly mailers, 14.5x19, with our logo. maya@harborthreads.example';
 const EPR_IN = { revenue: '8000000', caSales: '1500000', states: ['CA', 'CO', 'OR'], tons: { CO: 2, OR: 0.4 } };
 const customer = () => ({ id: 'demo-customer', name: PACK.company, email: 'maya@harborthreads.example', delivered: L.isoDay(Date.parse(L.today()) - 30 * L.DAY), qty: '12000', monthly: '3000', lead: '' });
@@ -15,9 +15,9 @@ export const AGENTS = [
     value: 'Sales time goes to brands with public evidence that they ship in plastic, not to a cold list.',
     run: () => ({ steps: [['Search', 'Look for e-commerce brands in the streetwear niche.'], ['Check evidence', LEAD.evidence], ['Keep or drop', `Evidence found, so ${LEAD.name} stays on the list.`]], label: 'Email it wrote', output: L.coldEmail(LEAD) }),
     load: c => c.setLeads(x => [LEAD, ...x.filter(l => l.id !== LEAD.id)]) },
-  { id: 'recommend', name: 'Packaging agent', job: 'Turns a product size into the right mailer and order size.',
+  { id: 'recommend', name: 'Packaging agent', job: 'Turns the size of a customer’s item into the right mailer and order size.',
     value: 'A buyer gets one clear answer from your own size list before a salesperson steps in.',
-    run: () => { const r = L.recommend(PACK); return { steps: [['Read the product', `${PACK.product}, ${PACK.w} × ${PACK.l} × ${PACK.h} in, ${n(PACK.monthly)} orders a month.`], ['Work out the fit', `The mailer must be at least ${r.need.join(' × ')} in.`], ['Match your range', `${r.size} is the smallest listed size that fits.`]], label: 'Recommendation', output: `${MATERIALS[r.material].name}, ${r.size}\n${MATERIALS[r.material].why}\n\n${r.route}` }; },
+    run: () => { const r = L.recommend(PACK); return { steps: [['Read the customer’s item', `${PACK.product}, ${PACK.w} × ${PACK.l} × ${PACK.h} in, ${n(PACK.monthly)} orders a month.`], ['Work out the fit', `The mailer must be at least ${r.need.join(' × ')} in.`], ['Match your range', `${r.size} is the smallest listed size that fits.`]], label: 'Recommendation', output: `${MATERIALS[r.material].name}, ${r.size}\n${MATERIALS[r.material].why}\n\n${r.route}` }; },
     load: c => c.patch(PACK) },
   { id: 'quote', name: 'Quote agent', job: 'Reads a request, checks your minimum and asks for what is missing.',
     value: 'The first reply asks for every missing detail at once. Orders below the custom minimum are pointed to stock instead of being turned away.',
