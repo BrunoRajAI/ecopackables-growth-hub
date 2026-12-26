@@ -4,16 +4,25 @@ export const TERMS = { customMoq: 5000, stockMoq: 100, leadDays: 70 }; // 70 = u
 export const MATERIALS = {
   poly: { name: '100% recycled poly mailer', why: 'Light and water-resistant. Best for soft goods.', disposal: 'Store drop-off film recycling' },
   kraft: { name: '100% recycled kraft paper mailer', why: 'Plastic-free and accepted in curbside paper.', disposal: 'Curbside paper recycling' },
-  compost: { name: 'Compostable mailer', why: 'For brands whose customers can compost.', disposal: 'Compost; check local acceptance' },
-  padded: { name: 'Recycled bubble mailer', why: 'Cushioning for items that can break.', disposal: 'Store drop-off film recycling' },
+  compost: { name: 'Compostable poly mailer', why: 'For brands whose customers can compost.', disposal: 'Compost. Check local acceptance' },
+  padded: { name: 'Recycled honeycomb padded mailer', why: 'Paper cushioning for items that can break.', disposal: 'Curbside paper recycling' },
 };
 
-// Sizes seen on public listings, inches (width × length). Padded has one confirmed size.
+// Everything a customer can ask to be quoted. moq = custom minimum; stock: false means no stock version is listed.
+export const PRODUCTS = {
+  ...MATERIALS,
+  bag: { name: 'Garment bag or polybag' },
+  pouch: { name: 'Stand-up pouch', moq: 10000, stock: false },
+  box: { name: 'Shipping box', stock: false, note: 'Some box styles start at 1,000 units, so I will check which fit.' },
+  other: { name: 'Tissue, tape or void fill' },
+};
+
+// Listed stock sizes: [width in, length in, units per case].
 export const SIZES = {
-  poly: [[6, 10], [10, 13], [14.5, 19], [19, 24]],
-  kraft: [[10, 13], [14.5, 19]],
-  compost: [[10, 13], [14.5, 19]],
-  padded: [[7.5, 10.5]],
+  poly: [[6, 10, 1000], [10, 13, 1500], [12, 15.5, 1000], [14.5, 19, 600], [19, 24, 500]],
+  kraft: [[10, 13, 250], [14.5, 19, 200]],
+  compost: [[10, 13, 800], [12, 15.5, 500], [14.5, 19, 400], [19, 24, 300]],
+  padded: [[6, 10, 200], [8.5, 12.9, 150]],
 };
 
 export const COMPETITORS = ['EcoEnclose', 'noissue', 'Packlane', 'Arka', 'Uline'];

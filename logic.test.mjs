@@ -1,6 +1,7 @@
 // Run: node logic.test.mjs
 import assert from 'node:assert/strict';
 import * as L from './logic.js';
+import { AGENTS } from './agents.js';
 const now = '2026-12-26';
 const full = { qty: '5,000', material: 'poly', size: '10 × 13 in', print: 'custom', deadline: '2027-04-01', shipTo: 'TX', email: 'a@b.co' };
 assert.equal(L.scoreQuote(full, now).score, 100);
@@ -16,10 +17,16 @@ assert.deepEqual(L.parseRequest('Hi, need 7.5k custom poly mailers, 10x13, logo.
 assert.equal(L.parseRequest('hello').qty, undefined);
 
 const r = L.recommend({ w: 9, l: 12, h: 0.5, monthly: 2000 });
-assert.deepEqual([r.material, r.size, r.isStock, r.qty], ['poly', '10 × 13 in', true, 6000]);
+assert.deepEqual([r.material, r.size, r.isStock, r.qty], ['poly', '10 × 13 in', true, 8000]);
 assert.equal(L.recommend({ w: 30, l: 40, h: 2, monthly: 2000 }).isStock, false);
 assert.equal(L.recommend({ w: 5, l: 7, h: 1, fragile: 'yes' }).material, 'padded');
-assert.equal(L.recommend({ w: 9, l: 12, h: 0.5, monthly: 100 }).print, 'stock');
+const st = L.recommend({ w: 9, l: 12, h: 0.5, monthly: 100 });
+assert.deepEqual([st.print, st.qty], ['stock', 1500]);
+assert.equal(L.recommend({ w: 30, l: 40, h: 2, monthly: 100 }).print, 'custom');
+assert.equal(L.scoreQuote({ ...full, material: 'pouch' }, now).status, 'Below minimum');
+assert.equal(L.scoreQuote({ ...full, material: 'pouch', qty: 10000 }, now).status, 'Qualified');
+assert.equal(L.parseRequest('12,000 stand-up pouches').material, 'pouch');
+for (const a of AGENTS) { const d = a.run(); assert.ok(d.steps.length >= 3 && d.output && !/undefined|NaN/.test(JSON.stringify(d)), a.id); }
 assert.equal(L.recommend({}), null);
 
 const v = (...a) => L.checkEpr(...a).map(x => x.verdict);

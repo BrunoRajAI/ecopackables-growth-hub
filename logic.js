@@ -1,4 +1,4 @@
-import { TERMS, MATERIALS, SIZES, EPR } from './data.js';
+import { TERMS, PRODUCTS, SIZES, EPR } from './data.js';
 
 export const DAY = 864e5;
 const num = v => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) && n > 0 ? n : 0; };
@@ -12,42 +12,42 @@ export function parseRequest(text) {
   if (email) out.email = email[0];
   const size = text.match(/(\d+(?:\.\d+)?)\s*(?:"|in(?:ches)?)?\s*[x×]\s*(\d+(?:\.\d+)?)/i);
   if (size) out.size = `${size[1]} × ${size[2]} in`;
-  const qty = text.match(/(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:custom |recycled |compostable |kraft |poly |bubble |padded |printed |branded )*(?:units|pieces|pcs|mailers|bags)\b/i);
+  const qty = text.match(/(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:custom |recycled |compostable |kraft |paper |poly |bubble |honeycomb |padded |printed |branded |garment |clothing |stand-up )*(?:units|pieces|pcs|mailers|bags|polybags|pouches|boxes)\b/i);
   if (qty) out.qty = String(num(qty[1]) * (qty[2] ? 1000 : 1));
-  const m = [['compost', /compost/i], ['padded', /bubble|padded/i], ['kraft', /kraft|paper mailer/i], ['poly', /poly/i]].find(([, r]) => r.test(text));
+  const m = [['pouch', /pouch/i], ['box', /\bbox(es)?\b/i], ['bag', /polybag|garment bag|clothing bag/i], ['padded', /bubble|padded|honeycomb/i], ['compost', /compost/i], ['kraft', /kraft|paper mailer/i], ['poly', /poly/i]].find(([, r]) => r.test(text));
   if (m) out.material = m[0];
   if (/\b(print(ed|ing)?|logo|branded|artwork|custom)\b/i.test(text)) out.print = 'custom';
   return out;
 }
 
 export function scoreQuote(b, now = today()) {
-  const qty = num(b.qty), custom = b.print !== 'stock', moq = custom ? TERMS.customMoq : TERMS.stockMoq;
+  const qty = num(b.qty), p = PRODUCTS[b.material] || {}, custom = b.print !== 'stock' || p.stock === false, moq = custom ? p.moq || TERMS.customMoq : TERMS.stockMoq;
   const days = b.deadline ? Math.round((utc(b.deadline) - utc(now)) / DAY) : null;
   const missing = [
-    [!qty, 'order quantity'], [!b.material, 'mailer material'], [!b.size, 'mailer size (width × length)'],
+    [!qty, 'order quantity'], [!b.material, 'packaging type'], [!b.size, 'size (width × length)'],
     [!b.print, 'stock or custom printed'], [!b.deadline, 'date you need them by'], [!b.shipTo, 'delivery location'], [!b.email, 'contact email'],
   ].filter(x => x[0]).map(x => x[1]);
   const timeOk = days !== null && (custom ? days >= TERMS.leadDays : days >= 0);
   const parts = [
     ['Minimum order', qty >= moq ? 40 : Math.floor(40 * qty / moq * 0.5), 40],
     ['Timeline', timeOk ? 15 : 0, 15],
-    ['Material', b.material ? 10 : 0, 10], ['Size', b.size ? 10 : 0, 10], ['Print type', b.print ? 10 : 0, 10],
+    ['Packaging type', b.material ? 10 : 0, 10], ['Size', b.size ? 10 : 0, 10], ['Print type', b.print ? 10 : 0, 10],
     ['Delivery location', b.shipTo ? 10 : 0, 10], ['Contact email', b.email ? 5 : 0, 5],
   ];
   const score = parts.reduce((s, p) => s + p[1], 0);
-  const status = !qty ? 'Needs info' : qty < moq ? (custom && qty >= TERMS.stockMoq ? 'Offer stock' : 'Below minimum')
+  const status = !qty ? 'Needs info' : qty < moq ? (custom && p.stock !== false && qty >= TERMS.stockMoq ? 'Offer stock' : 'Below minimum')
     : days !== null && !timeOk ? 'Timeline risk' : missing.length ? 'Needs info' : 'Qualified';
   return { score, status, parts, missing, moq, qty, days };
 }
 
 export function quoteReply(b, r) {
-  const mat = b.material ? MATERIALS[b.material].name.toLowerCase() + 's' : 'mailers';
+  const mat = b.material ? `the ${PRODUCTS[b.material].name.toLowerCase()}` : 'packaging';
   const L = [`Hi ${b.contact || 'there'},`, '', `Thanks for asking EcoPackables about ${mat}${b.company ? ` for ${b.company}` : ''}.`, ''];
-  if (r.status === 'Offer stock') L.push(`Custom printing starts at ${r.moq.toLocaleString('en-US')} units. For ${r.qty.toLocaleString('en-US')} units, our stock mailers are the better fit. Would you like stock options, or pricing at ${r.moq.toLocaleString('en-US')}?`, '');
-  if (r.status === 'Below minimum') L.push(`Our minimum for this order is ${r.moq.toLocaleString('en-US')} units. Could you reach that quantity?`, '');
+  if (r.status === 'Offer stock') L.push(`Custom printing starts at ${r.moq.toLocaleString('en-US')} units. For ${r.qty.toLocaleString('en-US')} units, our stock range is the better fit. Would you like stock options, or pricing at ${r.moq.toLocaleString('en-US')}?`, '');
+  if (r.status === 'Below minimum') L.push(`Our minimum for this order is ${r.moq.toLocaleString('en-US')} units. ${PRODUCTS[b.material]?.note || 'Could you reach that quantity?'}`, '');
   if (r.status === 'Timeline risk') L.push(r.days < 0 ? 'The date you gave has already passed. When do you need them?' : `Custom orders usually take 8–10 weeks, and your date is ${r.days} days away. Can it move, or should we check a rush option?`, '');
   if (r.missing.length) L.push('To price this accurately, please send:', ...r.missing.map(m => `- ${m[0].toUpperCase() + m.slice(1)}`), '');
-  if (r.status === 'Qualified') L.push(`Your order of ${r.qty.toLocaleString('en-US')} units meets our minimum. I will send pricing and a sample option next.`, '');
+  if (r.status === 'Qualified') L.push(`Your order of ${r.qty.toLocaleString('en-US')} units meets our minimum. I will confirm pricing within one business day. You also get a free digital proof before production.`, '');
   return L.concat('Best,', '[Your name]', 'EcoPackables').join('\n');
 }
 
@@ -60,12 +60,14 @@ export function recommend(b) {
   const need = [Math.min(w, l) + h + pad, Math.max(w, l) + h + pad];
   const stock = SIZES[material].find(s => s[0] >= need[0] && s[1] >= need[1]);
   const custom = need.map(Math.ceil), size = stock || custom, monthly = num(b.monthly);
-  const order = monthly ? Math.max(TERMS.customMoq, Math.ceil(monthly * 3 / 500) * 500) : 0;
+  const order = monthly ? Math.max(TERMS.customMoq, Math.ceil(monthly * 4 / 500) * 500) : 0;
+  // Four months of stock leaves time to reorder within the 8–10 week lead time.
   const months = monthly ? order / monthly : 0;
+  const cased = stock ? Math.ceil(Math.max(TERMS.stockMoq, monthly * 2) / stock[2]) * stock[2] : TERMS.customMoq;
   const route = !monthly ? 'Add monthly volume to choose stock or custom.'
-    : months > 12 ? `${TERMS.customMoq.toLocaleString('en-US')} custom units would last ${Math.round(months)} months. ${stock ? 'Start with stock.' : 'No listed stock size fits, so ask for sample sizes first.'}`
+    : months > 12 ? `${TERMS.customMoq.toLocaleString('en-US')} custom units would last ${Math.round(months)} months. ${stock ? `Start with ${cased.toLocaleString('en-US')} stock units (${cased / stock[2]} × case of ${stock[2].toLocaleString('en-US')}).` : 'No listed stock size fits, so ask for samples first.'}`
     : `Order ${order.toLocaleString('en-US')} custom units, about ${Math.round(months * 10) / 10} months of supply.`;
-  return { material, size: `${size[0]} × ${size[1]} in`, isStock: !!stock, need, route, print: monthly && months <= 12 ? 'custom' : 'stock', qty: monthly ? (months > 12 ? Math.ceil(Math.max(TERMS.stockMoq, monthly * 2)) : order) : '' };
+  return { material, size: `${size[0]} × ${size[1]} in`, isStock: !!stock, need, route, print: stock && !(monthly && months <= 12) ? 'stock' : 'custom', qty: monthly ? (months > 12 ? cased : order) : '' };
 }
 
 export function checkEpr(states, revenue, stateSales, tons) {
@@ -121,3 +123,30 @@ export function parseJsonArray(text) {
 }
 
 export const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
+
+export const coldEmail = l => `Hi ${l.contact || 'there'},
+
+${l.evidence ? `I saw this about ${l.name}’s shipping: ${l.evidence}` : `I was looking at how ${l.name} ships its orders.`}
+
+EcoPackables makes recycled and compostable packaging for e-commerce brands. Custom printing starts at ${TERMS.customMoq.toLocaleString('en-US')} units, with stock sizes for smaller runs.
+
+Would it help to see which mailer fits your best seller? Send me its packed size and I will reply with a recommendation.
+
+Best,
+[Your name]
+EcoPackables
+[Business postal address]
+
+Not relevant? Reply "no thanks" and I won’t write again.`;
+
+export const reorderEmail = (c, r) => `Hi there,
+
+At your usual pace of ${num(c.monthly).toLocaleString('en-US')} units a month, your last ${num(c.qty).toLocaleString('en-US')} should run out around ${r.runsOut}.
+
+${r.days < 0 ? 'Allowing for production and shipping, now is the time to reorder.' : `To allow for production and shipping, please reorder by ${r.by}.`}
+
+Shall I set up the same order, or has anything changed in size, quantity or artwork?
+
+Best,
+[Your name]
+EcoPackables`;
