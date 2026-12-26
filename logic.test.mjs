@@ -1,0 +1,43 @@
+// Run: node logic.test.mjs
+import assert from 'node:assert/strict';
+import * as L from './logic.js';
+const now = '2026-12-26';
+const full = { qty: '5,000', material: 'poly', size: '10 × 13 in', print: 'custom', deadline: '2027-04-01', shipTo: 'TX', email: 'a@b.co' };
+assert.equal(L.scoreQuote(full, now).score, 100);
+assert.equal(L.scoreQuote(full, now).status, 'Qualified');
+assert.equal(L.scoreQuote({ ...full, qty: 4999 }, now).status, 'Offer stock');
+assert.equal(L.scoreQuote({ ...full, qty: 50 }, now).status, 'Below minimum');
+assert.equal(L.scoreQuote({ ...full, deadline: '2027-01-10' }, now).status, 'Timeline risk');
+assert.equal(L.scoreQuote({}, now).missing.length, 7);
+assert.match(L.quoteReply({}, L.scoreQuote({}, now)), /Order quantity/);
+
+assert.deepEqual(L.parseRequest('Hi, need 7.5k custom poly mailers, 10x13, logo. Mail jo@shop.com.'),
+  { email: 'jo@shop.com', size: '10 × 13 in', qty: '7500', material: 'poly', print: 'custom' });
+assert.equal(L.parseRequest('hello').qty, undefined);
+
+const r = L.recommend({ w: 9, l: 12, h: 0.5, monthly: 2000 });
+assert.deepEqual([r.material, r.size, r.isStock, r.qty], ['poly', '10 × 13 in', true, 6000]);
+assert.equal(L.recommend({ w: 30, l: 40, h: 2, monthly: 2000 }).isStock, false);
+assert.equal(L.recommend({ w: 5, l: 7, h: 1, fragile: 'yes' }).material, 'padded');
+assert.equal(L.recommend({ w: 9, l: 12, h: 0.5, monthly: 100 }).print, 'stock');
+assert.equal(L.recommend({}), null);
+
+const v = (...a) => L.checkEpr(...a).map(x => x.verdict);
+assert.deepEqual(v(['CA', 'OR', 'TX'], 9e6, 2e6, { OR: 3 }), ['Likely obligated', 'Likely obligated']);
+assert.deepEqual(v(['CA'], 9e6, 5e5, {}), ['Likely exempt']);
+assert.deepEqual(v(['CA'], 9e6, '', {}), ['Check threshold']);
+assert.deepEqual(v(['MN'], 9e6, '', { MN: 0.5 }), ['Likely exempt']);
+assert.deepEqual(v(['ME', 'CO'], 3e6, '', { ME: 4 }), ['Check threshold', 'Likely exempt']);
+assert.deepEqual(v(['OR'], '', '', {}), ['Check threshold']);
+
+assert.deepEqual(L.mentions('Try noissue, then EcoPackables. Arkansas is nice.', ['EcoPackables', 'noissue', 'Arka']), ['noissue', 'EcoPackables']);
+
+const c = L.reorder({ delivered: '2026-10-01', qty: 6000, monthly: 2000, lead: 60 }, now);
+assert.deepEqual([c.runsOut, c.by, c.status], ['2026-12-31', '2026-10-18', 'Overdue']);
+assert.equal(L.reorder({ delivered: 'x', qty: 1, monthly: 1 }, now), null);
+
+assert.deepEqual(L.parseCsv('\uFEFFName,qty\r\n"Acme, ""Inc""",5\n'), [{ name: 'Acme, "Inc"', qty: '5' }]);
+assert.deepEqual(L.parseJsonArray('See [1]. ```json\n[{"a":1}]\n```'), [{ a: 1 }]);
+assert.throws(() => L.parseJsonArray('none'));
+assert.equal(L.safeUrl('javascript:alert(1)'), '');
+console.log('all passed');
